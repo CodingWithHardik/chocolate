@@ -65,7 +65,7 @@ export const store = {
         made,
       ],
     }),
-  useRush: () => save({ ...box, sugar: Math.max(0, box.sugar - RUSH) }),
+  spendRush: () => save({ ...box, sugar: Math.max(0, box.sugar - RUSH) }),
   markOpened: (id: string) => save({ ...box, opened: [...box.opened, id] }),
   clear: () => save({ ...EMPTY, opened: box.opened }),
 };

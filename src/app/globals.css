@@ -657,12 +657,23 @@ h2 {
   text-wrap: balance;
 }
 
+.eaten {
+  inset: 34% 0 auto;
+  width: min(72vw, 56vh);
+  margin-inline: auto;
+  image-rendering: pixelated;
+}
+
 .home.lost {
   align-items: center;
 }
 
 .home.lost p {
   font-size: 24px;
+}
+
+.aside {
+  text-wrap: balance;
 }
 
 .home.away {

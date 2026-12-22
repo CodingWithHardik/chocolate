@@ -392,7 +392,7 @@ export class Game {
 
   private fillRoom() {
     const lucky = store.now().sugar >= RUSH;
-    if (lucky) store.useRush();
+    if (lucky) store.spendRush();
     this.hunt.fillRoom(lucky);
   }
 

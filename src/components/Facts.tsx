@@ -1,6 +1,8 @@
 import { type Card, cardName, serial } from "@/game/cards";
 
 // The back of a chocolate wrapper: the numbers of this one card.
+const SQUARES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+
 export function Facts({ card }: { card: Card }) {
   const found = new Date(card.at);
   const rows: [string, number][] = [
@@ -24,8 +26,11 @@ export function Facts({ card }: { card: Card }) {
           <dt>{name}</dt>
           <dd>
             <span aria-hidden="true">
-              {Array.from({ length: 10 }, (_, i) => (
-                <i key={i} className={i < Math.round(value / 10) ? "on" : ""} />
+              {SQUARES.map((square) => (
+                <i
+                  key={square}
+                  className={square <= Math.round(value / 10) ? "on" : ""}
+                />
               ))}
             </span>
             <b>{value}%</b>
