@@ -8,9 +8,9 @@ import { type Shapes, Voxels } from "./voxels";
 // Cards around the player, and the grab: keep the hand on a card until it gives up.
 
 const TEMPER: Record<Kind, { seconds: number; leaps: number[]; wriggle: number }> = {
-  milk: { seconds: 1.0, leaps: [0.45], wriggle: 0.03 },
-  white: { seconds: 1.3, leaps: [0.35, 0.7], wriggle: 0.05 },
-  dark: { seconds: 1.6, leaps: [0.28, 0.55, 0.82], wriggle: 0.075 },
+  milk: { seconds: 1.3, leaps: [0.45], wriggle: 0.03 },
+  white: { seconds: 1.7, leaps: [0.35, 0.7], wriggle: 0.05 },
+  dark: { seconds: 2.1, leaps: [0.28, 0.55, 0.82], wriggle: 0.075 },
 };
 
 export interface Target {

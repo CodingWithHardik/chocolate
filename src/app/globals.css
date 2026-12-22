@@ -218,14 +218,17 @@ main > video {
 
 /* ---------- front page ---------- */
 .title {
-  inset: calc(var(--u) * 11) 0 auto;
+  inset: calc(var(--u) * 12) calc(var(--u) * 12) auto;
   z-index: 1;
-  text-align: center;
-  color: var(--cream);
-  font-size: 24.6vw;
-  line-height: 0.62;
-  white-space: nowrap;
+  display: flex;
+  gap: 5.6%;
+  fill: var(--cream);
   pointer-events: none;
+}
+
+.title svg {
+  flex-basis: 0;
+  min-width: 0;
 }
 
 .home {
@@ -562,12 +565,13 @@ main > video {
 /* ---------- phones, upright ---------- */
 @media (max-aspect-ratio: 1 / 1) {
   .title {
-    font-size: 45vw;
-    line-height: 0.52;
+    flex-direction: column;
+    gap: calc(var(--u) * 5);
   }
 
-  .title span {
-    display: block;
+  .title svg {
+    flex: none;
+    width: 100%;
   }
 
   .home {

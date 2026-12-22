@@ -82,11 +82,12 @@ void main() {
   float gild = uFinish == 2 ? aGround : 0.0;
   gild = max(gild, step(length(aCell) / 70.0 + aRandom.w * 0.12, uGild) * step(0.001, uGild));
   float light = dot(color, vec3(0.4, 0.45, 0.15));
-  vec3 gold = mix(vec3(0.5, 0.27, 0.03), vec3(1.0, 0.83, 0.38), clamp(light * 1.7 + face.x * 0.5 + aRandom.y * 0.12, 0.0, 1.0));
+  vec3 gold = mix(vec3(0.8, 0.42, 0.06), vec3(1.0, 0.85, 0.42), clamp(light * 1.5 + face.x * 0.4 + (aRandom.y - 0.5) * 0.22, 0.0, 1.0));
   color = mix(color, gold + glint * 0.35, gild);
 
   float lit = dot(n, normalize(vec3(-0.35, 0.6, 0.72)));
-  vColor = color * (0.4 + 0.83 * max(lit, 0.0)) * uFade;
+  // Shade is warm, never grey, so gold and cream do not turn green in it.
+  vColor = color * mix(vec3(0.46, 0.34, 0.32), vec3(1.0), clamp(lit * 1.38, 0.0, 1.0)) * (1.0 + 0.1 * max(lit - 0.72, 0.0)) * uFade;
   gl_Position = projectionMatrix * modelViewMatrix * vec4(at + r * (position * size), 1.0);
 }`;
 

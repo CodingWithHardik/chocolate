@@ -9,6 +9,7 @@ import { Button } from "./Button";
 import { Facts } from "./Facts";
 import { Gift } from "./Gift";
 import { Hud } from "./Hud";
+import { Title } from "./Title";
 
 export function App({ login }: { login: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -58,9 +59,7 @@ function Screens({ game, login }: { game: Game; login: boolean }) {
 
       {screen === "home" && (
         <>
-          <h1 className={`title ${state.flavour}`}>
-            <span>Wild</span> <span>Chocolate</span>
-          </h1>
+          <Title />
           <div className={`home ${busy ? "away" : ""}`}>
             <p>Chocolate cards are loose in this room. Find one, grab it before it runs, then keep it or eat it.</p>
             <div className="row">

@@ -102,8 +102,8 @@ function paint() {
     box(x - 7, 24, 15, 3, "#9e7322");
     box(x - 5, 21, 11, 3, "#e6b84c");
     box(x - 4, 27, 9, 3, "#fff3cf");
-    c.fillStyle = "#e6b84c";
-    for (let y = 30; y < 120; y++) for (let i = -((y - 18) * 0.62); i < (y - 18) * 0.62; i++) if ((Math.round(x + i) + y * 2) % 5 === 0 && rnd() < 0.42 * (1 - (y - 30) / 90)) c.fillRect(Math.round(x + i), y, 1, 1);
+    c.fillStyle = "#7a4b3b";
+    for (let y = 30; y < 120; y++) for (let i = -((y - 18) * 0.62); i < (y - 18) * 0.62; i++) if ((Math.round(x + i) + y) % 2 === 0 && rnd() < 0.75 * (1 - (y - 30) / 90)) c.fillRect(Math.round(x + i), y, 1, 1);
   };
 
   // Wall planks, skirting and floor boards.
@@ -114,6 +114,8 @@ function paint() {
   }
   box(0, 0, W, 12, "#2e160e");
   box(0, 12, W, 2, "#b88356");
+
+  for (const x of [74, 205, 334, 464, 604, 720, 834, 962]) lamp(x);
 
   shelf(16, 116);
   night(166, 78, 44, 62, 5);
@@ -167,7 +169,6 @@ function paint() {
     for (let x = (y * 37) % 60; x < W; x += 58 + ((y * 13) % 30)) box(x, y, 1, 9, "#3d1d11");
     for (let i = 0; i < 26; i++) box(rnd() * W, y + 2 + rnd() * 6, 8 + rnd() * 16, 1, i % 2 ? "#7a4b3b" : "#573328");
   }
-  for (const x of [74, 205, 334, 464, 604, 720, 834, 962]) lamp(x);
   return canvas;
 }
 
