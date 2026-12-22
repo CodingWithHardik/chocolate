@@ -83,7 +83,7 @@ function Screens({ game, name }: { game: Game; name?: string }) {
         <>
           <Title />
           <div className={`home ${busy ? "away" : ""}`}>
-            <Champions />
+            {state.score === null && <Champions />}
             <div className="row">
               <Button
                 tint="milk"
