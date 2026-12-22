@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { KEY, sameAs, store } from "@/game/box";
 import { type Card, cardName, serial, unpackGift } from "@/game/cards";
 import { Game } from "@/game/game";
+import { Champions } from "@/labs/Champions";
 import { Door } from "@/labs/Door";
 import { BoxView } from "./BoxView";
 import { Button } from "./Button";
@@ -82,10 +83,7 @@ function Screens({ game, login }: { game: Game; login: boolean }) {
         <>
           <Title />
           <div className={`home ${busy ? "away" : ""}`}>
-            <p>
-              Chocolate cards are loose in this room. Every card is a door.
-              Catch one and fall in.
-            </p>
+            <Champions />
             <div className="row">
               <Button
                 tint="milk"

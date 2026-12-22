@@ -1224,6 +1224,31 @@ h2 {
   margin-top: calc(var(--u) * 2);
 }
 
+@media (max-aspect-ratio: 1 / 1), (max-height: 520px) {
+  .door + .facts {
+    display: none;
+  }
+
+  .door .button {
+    width: 100%;
+  }
+}
+
+.champions div {
+  margin-top: calc(var(--u) * 2);
+}
+
+.champions dt {
+  font-size: 15px;
+}
+
+.champions dd {
+  font-family: var(--font-pixel), monospace;
+  font-size: calc(var(--u) * 9);
+  line-height: 0.8;
+  text-transform: uppercase;
+}
+
 .result {
   inset: calc(var(--u) * 14);
   z-index: 5;
