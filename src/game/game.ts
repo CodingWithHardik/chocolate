@@ -76,6 +76,7 @@ export class Game {
   private stopPosition = () => {};
   private pointer = new THREE.Vector2();
   private mirrored = false;
+  private dive = 0; // 0 = the card in the hand, 1 = the player is inside it.
   private opening = false; // The camera prompt is on screen.
   private taken = new Set<string>(); // Outdoor cards already caught.
   private quiet = 0; // Seconds since anybody touched anything.
@@ -221,7 +222,8 @@ export class Game {
         (high * (gift ? 0.56 : tall ? 0.37 : 0.76)) / 105,
         (wide * (tall ? 0.7 : 0.36)) / 75,
       ) *
-      (1 + this.punch * 0.16);
+      (1 + this.punch * 0.16) *
+      (1 + this.dive ** 3 * 14);
     card.scale.setScalar(scale);
     const shake = this.punch * 0.02;
     card.position.set(
@@ -235,8 +237,11 @@ export class Game {
         ? Math.sin(time * 0.8) * 0.5
         : this.pointer.x * 0.55 + Math.sin(time * 0.8) * 0.16;
     const flip = gift ? Math.PI : 0;
-    card.rotation.y = lean + this.spin + flip;
-    card.rotation.x = -this.pointer.y * 0.3 + Math.sin(time * 1.1) * 0.05;
+    card.position.x *= 1 - this.dive;
+    card.position.y *= 1 - this.dive;
+    card.rotation.y = (lean + this.spin) * (1 - this.dive) + flip;
+    card.rotation.x =
+      (-this.pointer.y * 0.3 + Math.sin(time * 1.1) * 0.05) * (1 - this.dive);
     card.set("Time", time);
   }
 
@@ -732,6 +737,24 @@ export class Game {
     this.letGo();
     this.hunt.show(true);
     await this.paper.leave();
+  }
+
+  // Every card is a door. The player falls through it into another game.
+  async jumpIn() {
+    if (!this.state.card || this.state.busy) return;
+    sound.press();
+    this.set({ busy: true });
+    const start = this.spin;
+    await this.stage.tween(0.18, (t) => {
+      this.spin = start * (1 - t);
+      this.punch = -t;
+    });
+    sound.fall(0.5);
+    this.shake = 0.6;
+    await this.stage.tween(0.5, (t) => {
+      this.dive = t;
+    });
+    sound.boom();
   }
 
   startEating() {

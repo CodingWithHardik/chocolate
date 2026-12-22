@@ -1204,6 +1204,119 @@ h2 {
   }
 }
 
+/* ---------- doors and scores ---------- */
+.app.tear {
+  z-index: 10;
+  pointer-events: none;
+}
+
+.door {
+  margin-bottom: calc(var(--u) * 5);
+}
+
+.door p {
+  margin-bottom: calc(var(--u) * 2);
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.door .button {
+  margin-top: calc(var(--u) * 2);
+}
+
+.result {
+  inset: calc(var(--u) * 14);
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-evenly;
+  gap: calc(var(--u) * 5);
+}
+
+.result h1 {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  fill: var(--cream);
+  filter: drop-shadow(0 calc(var(--u) * 2) 0 var(--ink));
+  animation: slam 0.32s cubic-bezier(0.2, 0, 0.1, 1);
+}
+
+.result h1 svg {
+  flex: none;
+  max-width: 100%;
+  height: min(30vh, 17vw);
+}
+
+@keyframes slam {
+  from {
+    transform: scale(5);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(0.92);
+    opacity: 1;
+  }
+}
+
+.result form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--u) * 3);
+  font-size: 22px;
+  text-align: center;
+}
+
+.result form p {
+  flex: 1 0 100%;
+}
+
+.result input {
+  width: 8.5em;
+  padding: calc(var(--u) * 1) calc(var(--u) * 4) calc(var(--u) * 2);
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  background: #fffdf7;
+  clip-path: var(--notch);
+  color: var(--ink);
+  font-family: var(--font-pixel), monospace;
+  font-size: calc(var(--u) * 14);
+  line-height: 1;
+  text-align: center;
+  text-transform: uppercase;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.result ol {
+  width: min(100%, 520px);
+  list-style: none;
+  font-family: var(--font-pixel), monospace;
+  font-size: calc(var(--u) * 10);
+  line-height: 0.9;
+  text-transform: uppercase;
+}
+
+.result li {
+  display: grid;
+  grid-template-columns: 1.6em 1fr auto;
+  padding: calc(var(--u) * 0.8) calc(var(--u) * 4) calc(var(--u) * 1.8);
+}
+
+.result li b {
+  font-weight: 400;
+}
+
+.result li.mine {
+  background: var(--cream);
+  clip-path: var(--notch);
+  color: var(--ink);
+}
+
 /* ---------- small windows ---------- */
 @media (max-width: 1000px) and (min-aspect-ratio: 1 / 1) {
   .home p {
