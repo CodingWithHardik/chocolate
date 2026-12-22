@@ -11,8 +11,8 @@ export function Champions() {
   if (!tops.length)
     return (
       <p>
-        Chocolate cards are loose in this room. Every card is a door. Catch one
-        and fall in.
+        A chocolate card is loose in this room. Catch it, then look up. You get
+        30 seconds.
       </p>
     );
   return (

@@ -10,7 +10,6 @@
     "format": "biome format --write"
   },
   "dependencies": {
-    "@mediapipe/face_mesh": "^0.4.1633559619",
     "better-auth": "^1.7.31",
     "next": "16.5.3",
     "qrcode": "^1.5.4",

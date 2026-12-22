@@ -5,7 +5,7 @@ import { KEY, sameAs, store } from "@/game/box";
 import { type Card, cardName, serial, unpackGift } from "@/game/cards";
 import { Game } from "@/game/game";
 import { Champions } from "@/labs/Champions";
-import { Door } from "@/labs/Door";
+import { Result } from "@/labs/Result";
 import { BoxView } from "./BoxView";
 import { Button } from "./Button";
 import { Facts } from "./Facts";
@@ -13,7 +13,7 @@ import { Gift } from "./Gift";
 import { Hud } from "./Hud";
 import { Title, Word } from "./Title";
 
-export function App({ login }: { login: boolean }) {
+export function App({ name }: { name?: string }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const [game, setGame] = useState<Game | null>(null);
@@ -46,14 +46,14 @@ export function App({ login }: { login: boolean }) {
   return (
     <main className="app">
       <video ref={video} playsInline muted aria-hidden />
-      {game ? <Screens game={game} login={login} /> : <div className="wall" />}
+      {game ? <Screens game={game} name={name} /> : <div className="wall" />}
       <canvas ref={canvas} className="stage" aria-hidden />
       <div className="frame" />
     </main>
   );
 }
 
-function Screens({ game, login }: { game: Game; login: boolean }) {
+function Screens({ game, name }: { game: Game; name?: string }) {
   const state = useSyncExternalStore(game.listen, game.snapshot, game.snapshot);
   const box = useSyncExternalStore(store.listen, store.now, store.empty);
   const [gift, setGift] = useState<Card | null>(null);
@@ -94,10 +94,18 @@ function Screens({ game, login }: { game: Game; login: boolean }) {
               </Button>
               <Button
                 small
+                tint="dark"
+                disabled={!state.ready}
+                onClick={() => game.startSmash()}
+              >
+                30 second smash
+              </Button>
+              <Button
+                small
                 disabled={!state.ready}
                 onClick={() => game.start(true)}
               >
-                Hunt outside
+                Outside
               </Button>
               <Button
                 small
@@ -112,8 +120,14 @@ function Screens({ game, login }: { game: Game; login: boolean }) {
       )}
 
       {screen === "hunt" && wall === "open" && (
-        <div className="hunt">
+        <div className={`hunt ${state.rush ? "rushing" : ""}`}>
           <Hud game={game} />
+          {state.rush && (
+            <div className="rush">
+              <Word text={`${state.rush.kg.toLocaleString("en-GB")} KG`} />
+              <Word text={`${state.rush.left}`} />
+            </div>
+          )}
           <p className="hint" aria-live="polite">
             {state.hint}
           </p>
@@ -139,6 +153,15 @@ function Screens({ game, login }: { game: Game; login: boolean }) {
             </Button>
           </div>
         </div>
+      )}
+
+      {state.score !== null && (
+        <Result
+          mode="smash"
+          score={state.score}
+          onNext={() => game.closeScore(true)}
+          onHome={() => game.closeScore(false)}
+        />
       )}
 
       {state.shout && (
@@ -169,11 +192,11 @@ function Screens({ game, login }: { game: Game; login: boolean }) {
             </>
           ) : (
             <>
-              <Door kind={card.kind} game={game} />
+              <h2>{cardName(card)}</h2>
               <Facts card={card} />
               <div className="row">
-                <Button small onClick={leaveCard}>
-                  {screen === "reveal" ? "Keep it" : "Back"}
+                <Button onClick={leaveCard}>
+                  {screen === "reveal" ? "Keep it, look up" : "Back"}
                 </Button>
                 {sameAs(card).length > 0 && (
                   <Button tint="dark" small onClick={() => game.melt()}>
@@ -199,7 +222,7 @@ function Screens({ game, login }: { game: Game; login: boolean }) {
         </div>
       )}
 
-      {screen === "box" && <BoxView game={game} login={login} />}
+      {screen === "box" && <BoxView game={game} name={name} />}
 
       {gift && (
         <Gift

@@ -1234,6 +1234,29 @@ h2 {
   }
 }
 
+.app.score {
+  z-index: 20;
+}
+
+.rush {
+  position: absolute;
+  inset: calc(var(--u) * 11 + var(--safe-top)) calc(var(--u) * 12) auto;
+  display: flex;
+  justify-content: space-between;
+  fill: #fffdf7;
+  filter: drop-shadow(0 calc(var(--u) * 1.5) 0 var(--ink));
+}
+
+.rush svg {
+  flex: none !important;
+  height: min(15vh, 11vw);
+}
+
+.rushing .compass,
+.rushing .corner.right {
+  display: none;
+}
+
 .champions div {
   margin-top: calc(var(--u) * 2);
 }

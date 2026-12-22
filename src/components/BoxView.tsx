@@ -8,7 +8,7 @@ import type { Game } from "@/game/game";
 import { Button } from "./Button";
 
 // Nine squares of chocolate, one for every card there is.
-export function BoxView({ game, login }: { game: Game; login: boolean }) {
+export function BoxView({ game, name }: { game: Game; name?: string }) {
   const box = useSyncExternalStore(store.listen, store.now, store.empty);
   const [art, setArt] = useState<Record<string, string>>({});
   const [asking, setAsking] = useState(false);
@@ -71,7 +71,7 @@ export function BoxView({ game, login }: { game: Game; login: boolean }) {
               </Button>
             </>
           )}
-          {login && <a href="/sign-in">Sign in with Hack Club</a>}
+          {name && <p>Signed in as {name}</p>}
         </footer>
       </header>
       <ul className="tablet">

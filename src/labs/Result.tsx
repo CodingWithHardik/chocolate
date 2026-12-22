@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/Button";
 import { Word } from "@/components/Title";
@@ -16,10 +15,12 @@ export function Result({
   mode,
   score,
   onNext,
+  onHome,
 }: {
   mode: Mode;
   score: number;
   onNext: () => void;
+  onHome: () => void;
 }) {
   const { unit } = MODES[mode];
   const [saved, setSaved] = useState<Score | null>(null);
@@ -43,7 +44,7 @@ export function Result({
   };
 
   return (
-    <main className="app">
+    <div className="app score">
       <div className="wall" />
       <div className="result">
         <h1 aria-label={`${score} ${unit}`}>
@@ -98,15 +99,15 @@ export function Result({
             small={!saved}
             onClick={onNext}
           >
+            Again
+          </Button>
+          <Button small onClick={onHome}>
             Next player
           </Button>
-          <Link className="button cream small" href="/">
-            Other cards
-          </Link>
         </div>
       </div>
       <div className="frame" />
-    </main>
+    </div>
   );
 }
 

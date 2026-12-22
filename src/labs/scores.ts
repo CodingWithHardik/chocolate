@@ -1,6 +1,6 @@
 // The best scores on this computer, one list for each game.
 
-export type Mode = "face" | "bite" | "ride";
+export type Mode = "smash";
 export interface Score {
   name: string;
   score: number;
@@ -8,9 +8,7 @@ export interface Score {
 }
 
 export const MODES: Record<Mode, { title: string; unit: string }> = {
-  face: { title: "Face off", unit: "pieces" },
-  bite: { title: "Big bite", unit: "kg" },
-  ride: { title: "Meltdown", unit: "m" },
+  smash: { title: "Best smash", unit: "kg" },
 };
 
 const key = (mode: Mode) => `wild-chocolate-best-${mode}`;

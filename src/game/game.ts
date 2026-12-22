@@ -28,6 +28,8 @@ export interface State {
   caught: number; // In this hunt.
   photo: { url: string; file: File } | null;
   shout: string; // One huge word over everything.
+  rush: { left: number; kg: number; bars: number } | null; // The smash against the clock.
+  score: number | null; // Of the last smash, until it is signed.
 }
 
 const START: State = {
@@ -44,7 +46,11 @@ const START: State = {
   caught: 0,
   photo: null,
   shout: "",
+  rush: null,
+  score: null,
 };
+
+const RUSH_SECONDS = 30;
 
 const REVEAL: Record<Kind, { mode: Mode; seconds: number }> = {
   milk: { mode: "burst", seconds: 1.3 },
@@ -63,6 +69,7 @@ export class Game {
   private giant: Voxels | null = null;
   private giantKind: Kind = "milk";
   private giantYaw = 0;
+  private clock = 0; // Seconds left in the smash.
   private giantUp = 0; // Metres above its place while it falls.
   private shake = 0;
   private bar: Voxels | null = null; // On the front page.
@@ -76,7 +83,6 @@ export class Game {
   private stopPosition = () => {};
   private pointer = new THREE.Vector2();
   private mirrored = false;
-  private dive = 0; // 0 = the card in the hand, 1 = the player is inside it.
   private opening = false; // The camera prompt is on screen.
   private taken = new Set<string>(); // Outdoor cards already caught.
   private quiet = 0; // Seconds since anybody touched anything.
@@ -146,6 +152,7 @@ export class Game {
         this.hints();
       }
     }
+    this.tick(dt);
     if (this.giant) this.poseGiant(this.giant, time);
     this.shake *= Math.exp(-4.5 * dt);
     const jolt =
@@ -222,8 +229,7 @@ export class Game {
         (high * (gift ? 0.56 : tall ? 0.37 : 0.76)) / 105,
         (wide * (tall ? 0.7 : 0.36)) / 75,
       ) *
-      (1 + this.punch * 0.16) *
-      (1 + this.dive ** 3 * 14);
+      (1 + this.punch * 0.16);
     card.scale.setScalar(scale);
     const shake = this.punch * 0.02;
     card.position.set(
@@ -237,11 +243,8 @@ export class Game {
         ? Math.sin(time * 0.8) * 0.5
         : this.pointer.x * 0.55 + Math.sin(time * 0.8) * 0.16;
     const flip = gift ? Math.PI : 0;
-    card.position.x *= 1 - this.dive;
-    card.position.y *= 1 - this.dive;
-    card.rotation.y = (lean + this.spin) * (1 - this.dive) + flip;
-    card.rotation.x =
-      (-this.pointer.y * 0.3 + Math.sin(time * 1.1) * 0.05) * (1 - this.dive);
+    card.rotation.y = lean + this.spin + flip;
+    card.rotation.x = -this.pointer.y * 0.3 + Math.sin(time * 1.1) * 0.05;
     card.set("Time", time);
   }
 
@@ -540,26 +543,125 @@ export class Game {
     this.video.style.filter = value < 1 ? `brightness(${value})` : "";
   }
 
-  private async dropGiant() {
+  // Straight into the smash from the front page.
+  async startSmash() {
+    if (this.state.busy || !this.state.ready) return;
+    wake();
+    sound.press();
+    this.set({ busy: true, score: null });
+    this.hideBar();
+    this.look.restart();
+    this.stage.camera.quaternion.identity();
+    this.shop.group.visible = true;
+    this.hunt.show(true);
+    sound.rip();
+    this.set({ screen: "hunt", wall: "tearing", caught: 1, hint: "" });
+    await this.stage.wait(0.65);
+    this.set({ wall: "open", busy: false });
+    this.smash();
+  }
+
+  // Giant bars rain down, one after the other. Break as many as you can before the clock runs out.
+  private async smash() {
+    this.clock = RUSH_SECONDS;
+    this.set({ rush: { left: RUSH_SECONDS, kg: 0, bars: 0 } });
+    await this.dropGiant();
+  }
+
+  private tick(dt: number) {
+    const { rush } = this.state;
+    if (!rush || this.state.busy || this.clock <= 0) return; // It stands still while a bar falls.
+    this.clock -= dt;
+    const left = Math.max(0, Math.ceil(this.clock));
+    if (left !== rush.left) {
+      this.set({ rush: { ...rush, left } });
+      if (left < 6) sound.tick(1 - left / 6);
+    }
+    if (this.clock <= 0) this.timeUp();
+  }
+
+  private async timeUp() {
+    const { rush } = this.state;
+    const giant = this.giant;
+    this.set({ busy: true, hint: "", shout: "TIME!" });
+    sound.boom();
+    this.shake = 1;
+    this.stage.freeze = 0.25;
+    if (giant) {
+      giant.mode("burst");
+      await this.stage.tween(0.9, (t) => giant.set("Form", 1 - t));
+    }
+    await this.stage.wait(0.5);
+    this.leaveHunt();
+    this.set({
+      screen: "home",
+      wall: "shut",
+      busy: false,
+      card: null,
+      rush: null,
+      score: rush?.kg ?? 0,
+    });
+  }
+
+  // Back from the score list.
+  closeScore(again: boolean) {
+    this.set({ score: null });
+    if (again) this.startSmash();
+    else if (!this.bar) this.showBar();
+  }
+
+  private async nextGiant() {
+    const giant = this.giant!;
+    const rush = this.state.rush!;
+    const bars = rush.bars + 1;
+    this.set({
+      busy: true,
+      rush: { ...rush, bars, kg: rush.kg + 500 * bars },
+      shout: `${bars}!`,
+    });
+    sound.boom();
+    sound.chime(Math.min(2, bars - 1));
+    this.shake = 1;
+    giant.mode("burst");
+    this.stage
+      .tween(0.4, (t) => giant.set("Form", 1 - t))
+      .then(() => {
+        this.stage.scene.remove(giant);
+        giant.material.dispose();
+      });
+    await this.stage.wait(0.16);
+    if (this.clock > 0) await this.dropGiant(true);
+  }
+
+  private async dropGiant(quick = false) {
     this.hunt.clear();
     this.set({ busy: true, hint: "" });
-    await this.stage.wait(0.35);
+    if (!quick) await this.stage.wait(0.35);
     // Quiet and dark first. The bang is only big because of this second.
-    sound.fall(1.25);
-    await this.stage.tween(0.5, (t) => this.light(1 - t * 0.68));
+    if (!quick) {
+      sound.fall(1.25);
+      await this.stage.tween(0.5, (t) => this.light(1 - t * 0.68));
+    }
     this.giantKind = KINDS[Math.floor(Math.random() * KINDS.length)];
-    this.giantYaw = this.look.yaw;
+    // Every bar lands somewhere else, but always in the picture.
+    const reach = this.stage.portrait ? 0.08 : 0.42;
+    this.giantYaw =
+      this.look.yaw + (quick ? (Math.random() * 2 - 1) * reach : 0);
+    const golden = quick && (this.state.rush?.bars ?? 0) % 3 === 2;
     this.giantUp = 9;
     this.eaten.clear();
-    const giant = new Voxels(this.shapes.bars[this.giantKind], "plain");
+    const giant = new Voxels(
+      this.shapes.bars[this.giantKind],
+      golden ? "gold" : "plain",
+    );
     giant.set("Floor", -25);
     this.stage.scene.add(giant);
     this.giant = giant;
-    await this.stage.tween(0.75, (t) => {
+    await this.stage.tween(quick ? 0.28 : 0.75, (t) => {
       this.giantUp = 9 * (1 - t ** 3);
       this.shake = Math.max(this.shake, t * 0.12);
     });
-    if (this.giant !== giant) return;
+    if (this.giant !== giant || (quick && this.clock <= 0)) return;
     this.light(1);
     this.shake = 1;
     this.punch = 1;
@@ -572,7 +674,7 @@ export class Game {
       giant.bite(x, -20 + Math.random() * 3, 3.4);
     this.set({
       busy: false,
-      shout: "EAT IT!",
+      shout: quick ? "" : "SMASH!",
       hint:
         this.look.way === "mouse" ? "Click it to pieces" : "Tap it to pieces",
     });
@@ -592,9 +694,14 @@ export class Game {
       )
     )
       return;
-    const gone = this.crumble(giant, cells, at, 5.6);
+    const before = this.eaten.size;
+    const gone = this.crumble(giant, cells, at, 7);
+    const { rush } = this.state;
+    if (rush)
+      this.set({ rush: { ...rush, kg: rush.kg + this.eaten.size - before } });
     this.shake = Math.max(this.shake, 0.22 + gone * 0.3);
     if (gone < 0.8) return;
+    if (rush) return this.nextGiant();
     this.set({ busy: true, hint: "", shout: "" });
     sound.boom();
     this.shake = 1;
@@ -723,7 +830,7 @@ export class Game {
       eating: false,
     });
     if (this.state.outside !== "no") return;
-    if (this.state.caught === 2) this.dropGiant();
+    if (this.state.caught === 1) this.smash();
     else if (this.hunt.targets.length) this.hunt.refill();
     else this.fillRoom();
   }
@@ -737,24 +844,6 @@ export class Game {
     this.letGo();
     this.hunt.show(true);
     await this.paper.leave();
-  }
-
-  // Every card is a door. The player falls through it into another game.
-  async jumpIn() {
-    if (!this.state.card || this.state.busy) return;
-    sound.press();
-    this.set({ busy: true });
-    const start = this.spin;
-    await this.stage.tween(0.18, (t) => {
-      this.spin = start * (1 - t);
-      this.punch = -t;
-    });
-    sound.fall(0.5);
-    this.shake = 0.6;
-    await this.stage.tween(0.5, (t) => {
-      this.dive = t;
-    });
-    sound.boom();
   }
 
   startEating() {
@@ -876,7 +965,7 @@ export class Game {
     if (this.stream) this.closeCamera();
     this.shop.group.visible = false;
     this.stage.camera.quaternion.identity();
-    this.set({ outside: "no", hint: "", shout: "" });
+    this.set({ outside: "no", hint: "", shout: "", rush: null });
   }
 
   // ---------- gifts ----------
