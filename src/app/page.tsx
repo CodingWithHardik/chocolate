@@ -1,6 +1,5 @@
 import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
-import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
 export default function Page() {
@@ -13,7 +12,7 @@ export default function Page() {
 
 async function Dashboard() {
   const session = await auth.api.getSession({ headers: await headers() });
-  if (!session) redirect("/sign-in");
 
-  return <h1>Welcome {session.user.name}</h1>;
+
+  return <h1>Welcome {session?.user.name ?? "guest"}</h1>;
 }
