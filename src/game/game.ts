@@ -420,7 +420,7 @@ export class Game {
   }
 
   private async reveal(target: Target) {
-    const place = this.state.outside === "yes" ? "outside" : this.state.camera ? "this room" : "the shop";
+    const place = this.state.outside === "yes" ? "the open" : this.state.camera ? "this room" : "the shop";
     const card = makeCard(target.kind, target.finish, place);
     store.add(card);
     sound.grab();

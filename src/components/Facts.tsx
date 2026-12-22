@@ -25,7 +25,7 @@ export function Facts({ card }: { card: Card }) {
         </div>
       ))}
       <p>
-        Found in {card.place.replace("outside", "the open")}, {found.toLocaleDateString("en-GB", { day: "numeric", month: "short" })}, {found.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}. {FINISH_NOTE[card.finish]}
+        {card.place === "a gift" ? "Unwrapped" : `Found in ${card.place}`}, {found.toLocaleDateString("en-GB", { day: "numeric", month: "short" })}, {found.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}. {FINISH_NOTE[card.finish]}
       </p>
       <span className="sr-only">{cardName(card)}</span>
     </dl>

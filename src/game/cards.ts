@@ -46,27 +46,14 @@ export function makeCard(kind: Kind, finish: Finish, place: string): Card {
   };
 }
 
-// A gift is the card itself, packed into the link. No server needed.
-export const packGift = (card: Card) => btoa(encodeURIComponent(JSON.stringify(card)));
+// A gift is the card itself, packed into the link: number, kind, finish, then the four facts.
+// No server needed, and short enough for a QR code that scans at once.
+export const packGift = (card: Card) =>
+  [card.id, KINDS.indexOf(card.kind), FINISHES.indexOf(card.finish), card.cocoa, card.snap, card.melt, card.wild].join("-");
 
 export function unpackGift(text: string): Card | null {
-  try {
-    const card = JSON.parse(decodeURIComponent(atob(text))) as Card;
-    const fine = KINDS.includes(card.kind) && FINISHES.includes(card.finish) && /^[0-9a-z]{1,9}$/.test(card.id);
-    if (!fine) return null;
-    const share = (value: unknown) => Math.min(99, Math.max(0, Math.round(Number(value) || 0)));
-    return {
-      id: card.id,
-      kind: card.kind,
-      finish: card.finish,
-      cocoa: share(card.cocoa),
-      snap: share(card.snap),
-      melt: share(card.melt),
-      wild: share(card.wild),
-      place: "a friend",
-      at: Date.now(),
-    };
-  } catch {
-    return null;
-  }
+  const parts = /^([0-9a-z]{1,9})-([0-2])-([0-2])-(\d\d?)-(\d\d?)-(\d\d?)-(\d\d?)$/.exec(text);
+  if (!parts) return null;
+  const [kind, finish, cocoa, snap, melt, wild] = parts.slice(2).map(Number);
+  return { id: parts[1], kind: KINDS[kind], finish: FINISHES[finish], cocoa, snap, melt, wild, place: "a gift", at: Date.now() };
 }
