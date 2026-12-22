@@ -248,8 +248,15 @@ h2 {
   text-wrap: balance;
 }
 
-.home.away,
-.home.away + * {
+.home.lost {
+  align-items: center;
+}
+
+.home.lost p {
+  font-size: 24px;
+}
+
+.home.away {
   visibility: hidden;
 }
 
@@ -317,16 +324,18 @@ h2 {
 }
 
 .shout {
-  inset: 50% 0 auto;
+  inset: 0;
   z-index: 6;
-  color: #fffdf7;
-  font-size: 34vmin;
-  line-height: 0;
-  text-align: center;
-  text-shadow: 0 calc(var(--u) * 3) 0 var(--ink);
-  white-space: nowrap;
+  display: grid;
+  place-items: center;
+  fill: #fffdf7;
+  filter: drop-shadow(0 calc(var(--u) * 3) 0 var(--ink));
   pointer-events: none;
   animation: shout 1.1s steps(1) forwards;
+}
+
+.shout svg {
+  width: min(78vw, 130vh);
 }
 
 @keyframes shout {
@@ -740,6 +749,27 @@ h2 {
 
   .tablet li {
     --h: min(18.5vh, 30vw);
+  }
+}
+
+/* ---------- phones, sideways ---------- */
+@media (max-height: 520px) and (min-aspect-ratio: 1 / 1) {
+  .up-close h2 {
+    font-size: calc(var(--u) * 13);
+  }
+
+  .facts .facts-line,
+  .facts p {
+    display: none;
+  }
+
+  .facts-title,
+  .facts .facts-main {
+    font-size: 22px;
+  }
+
+  .box h2 {
+    font-size: calc(var(--u) * 24);
   }
 }
 

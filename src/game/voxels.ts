@@ -120,18 +120,34 @@ function cubes(cells: Cell[], solid: boolean) {
   geometry.setAttribute("normal", box.attributes.normal);
   geometry.instanceCount = cells.length;
   const add = (name: string, size: number, get: (cell: Cell) => number[]) =>
-    geometry.setAttribute(name, new THREE.InstancedBufferAttribute(new Float32Array(cells.flatMap(get)), size));
+    geometry.setAttribute(
+      name,
+      new THREE.InstancedBufferAttribute(
+        new Float32Array(cells.flatMap(get)),
+        size,
+      ),
+    );
   add("aCell", 2, (c) => [c.x, c.y]);
   add("aSpan", 2, (c) => (solid ? [-c.height, c.height] : [-1.5, c.height]));
   add("aColor", 3, (c) => c.color);
   add("aBack", 3, (c) => (solid ? c.color : c.back));
-  add("aRandom", 4, () => [Math.random(), Math.random(), Math.random(), Math.random()]);
-  add("aGround", 1, (c) => [c.bar || c.height === 2 || c.height === 2.5 ? 0 : 1]);
+  add("aRandom", 4, () => [
+    Math.random(),
+    Math.random(),
+    Math.random(),
+    Math.random(),
+  ]);
+  add("aGround", 1, (c) => [
+    c.bar || c.height === 2 || c.height === 2.5 ? 0 : 1,
+  ]);
   geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 130);
   return geometry;
 }
 
-export class Voxels extends THREE.Mesh<THREE.InstancedBufferGeometry, THREE.ShaderMaterial> {
+export class Voxels extends THREE.Mesh<
+  THREE.InstancedBufferGeometry,
+  THREE.ShaderMaterial
+> {
   private next = 0;
   readonly bites: THREE.Vector4[];
 
@@ -174,7 +190,10 @@ export class Voxels extends THREE.Mesh<THREE.InstancedBufferGeometry, THREE.Shad
   // Where a ray meets the card, in art pixels.
   hit(ray: THREE.Ray): THREE.Vector2 | null {
     const local = ray.clone().applyMatrix4(this.matrixWorld.clone().invert());
-    const at = local.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 0, 1), -4), new THREE.Vector3());
+    const at = local.intersectPlane(
+      new THREE.Plane(new THREE.Vector3(0, 0, 1), -4),
+      new THREE.Vector3(),
+    );
     return at && new THREE.Vector2(at.x, at.y);
   }
 
@@ -206,7 +225,11 @@ export async function loadShapes(): Promise<Shapes> {
       return (Math.min(...values) + Math.max(...values)) / 2;
     });
     shapes.cardCells[kind] = cells;
-    shapes.barCells[kind] = bar.map((cell) => ({ ...cell, x: cell.x - middle[0], y: cell.y - middle[1] }));
+    shapes.barCells[kind] = bar.map((cell) => ({
+      ...cell,
+      x: cell.x - middle[0],
+      y: cell.y - middle[1],
+    }));
     shapes.cards[kind] = cubes(cells, false);
     shapes.bars[kind] = cubes(shapes.barCells[kind], true);
   }

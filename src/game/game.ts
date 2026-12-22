@@ -31,8 +31,19 @@ export interface State {
 }
 
 const START: State = {
-  screen: "home", ready: false, busy: false, wall: "shut", hint: "", card: null, eating: false,
-  gone: false, camera: false, outside: "no", caught: 0, photo: null, shout: "",
+  screen: "home",
+  ready: false,
+  busy: false,
+  wall: "shut",
+  hint: "",
+  card: null,
+  eating: false,
+  gone: false,
+  camera: false,
+  outside: "no",
+  caught: 0,
+  photo: null,
+  shout: "",
 };
 
 const REVEAL: Record<Kind, { mode: Mode; seconds: number }> = {
@@ -65,10 +76,15 @@ export class Game {
   private stopPosition = () => {};
   private pointer = new THREE.Vector2();
   private mirrored = false;
+  private opening = false; // The camera prompt is on screen.
+  private taken = new Set<string>(); // Outdoor cards already caught.
   private quiet = 0; // Seconds since anybody touched anything.
   private stopped = false;
 
-  constructor(private canvas: HTMLCanvasElement, private video: HTMLVideoElement) {
+  constructor(
+    private canvas: HTMLCanvasElement,
+    private video: HTMLVideoElement,
+  ) {
     this.stage = new Stage(canvas);
     this.look = new Look(canvas);
     this.shop.group.visible = false;
@@ -76,6 +92,8 @@ export class Game {
     this.paper = new Paper(this.stage, canvas);
     this.stage.onStep((dt, time) => this.step(dt, time));
     window.addEventListener("pointermove", this.follow);
+    window.addEventListener("pointerdown", this.awake);
+    window.addEventListener("keydown", this.awake);
     canvas.addEventListener("pointerdown", this.tap);
   }
 
@@ -102,16 +120,23 @@ export class Game {
   }
 
   // ---------- every frame ----------
+  private awake = () => {
+    this.quiet = 0;
+  };
+
   private follow = (event: PointerEvent) => {
     this.quiet = 0;
-    this.pointer.set((event.clientX / innerWidth) * 2 - 1, 1 - (event.clientY / innerHeight) * 2);
+    this.pointer.set(
+      (event.clientX / innerWidth) * 2 - 1,
+      1 - (event.clientY / innerHeight) * 2,
+    );
   };
 
   private step(dt: number, time: number) {
     const { screen, wall } = this.state;
     this.idle(dt);
     this.punch *= Math.exp(-7 * dt);
-    if (screen === "hunt" && wall !== "shut") {
+    if (screen === "hunt" && wall !== "shut" && !this.state.photo) {
       this.look.update(dt);
       this.stage.camera.quaternion.copy(this.look.rotation);
       this.stage.camera.updateMatrixWorld(); // The hand has to aim with this frame, not the last one.
@@ -122,7 +147,10 @@ export class Game {
     }
     if (this.giant) this.poseGiant(this.giant, time);
     this.shake *= Math.exp(-4.5 * dt);
-    const jolt = this.shake > 0.01 ? `translate(${(Math.random() - 0.5) * this.shake * 46}px, ${(Math.random() - 0.5) * this.shake * 46}px)` : "";
+    const jolt =
+      this.shake > 0.01
+        ? `translate(${(Math.random() - 0.5) * this.shake * 46}px, ${(Math.random() - 0.5) * this.shake * 46}px)`
+        : "";
     this.canvas.style.transform = jolt;
     this.video.style.transform = `${jolt} ${this.mirrored ? "scaleX(-1)" : ""}`;
     if (this.bar) this.poseBar(this.bar, dt, time);
@@ -141,7 +169,13 @@ export class Game {
       }
       return;
     }
-    if (this.quiet < 6 || Math.floor(before / 1.1) === Math.floor(this.quiet / 1.1) || !this.bar || this.state.busy) return;
+    if (
+      this.quiet < 6 ||
+      Math.floor(before / 1.1) === Math.floor(this.quiet / 1.1) ||
+      !this.bar ||
+      this.state.busy
+    )
+      return;
     const cells = this.shapes.barCells[KINDS[this.barKind]];
     const left = cells.filter((_, i) => !this.eaten.has(i));
     const cell = left[Math.floor(Math.random() * left.length)];
@@ -157,12 +191,24 @@ export class Game {
 
   private poseBar(bar: Voxels, dt: number, time: number) {
     const { high, wide } = this.stage.size(2);
-    const scale = Math.min((high * (this.stage.portrait ? 0.5 : 0.66)) / 43, (wide * 0.8) / 46) * (1 + this.punch * 0.12);
+    const scale =
+      Math.min(
+        (high * (this.stage.portrait ? 0.5 : 0.66)) / 43,
+        (wide * 0.8) / 46,
+      ) *
+      (1 + this.punch * 0.12);
     bar.scale.setScalar(scale);
-    bar.position.set(0, high * (this.stage.portrait ? -0.03 : -0.075) + Math.sin(time * 1.3) * 0.02, -2);
+    bar.position.set(
+      0,
+      high * (this.stage.portrait ? -0.03 : -0.075) +
+        Math.sin(time * 1.3) * 0.02,
+      -2,
+    );
     const k = 1 - Math.exp(-6 * dt);
-    bar.rotation.y += (this.pointer.x * 0.6 + Math.sin(time * 0.7) * 0.22 - bar.rotation.y) * k;
-    bar.rotation.x += (-this.pointer.y * 0.4 + Math.sin(time * 0.9) * 0.1 - bar.rotation.x) * k;
+    bar.rotation.y +=
+      (this.pointer.x * 0.6 + Math.sin(time * 0.7) * 0.22 - bar.rotation.y) * k;
+    bar.rotation.x +=
+      (-this.pointer.y * 0.4 + Math.sin(time * 0.9) * 0.1 - bar.rotation.x) * k;
     bar.set("Time", time);
   }
 
@@ -170,12 +216,24 @@ export class Game {
     const { high, wide } = this.stage.size(2);
     const tall = this.stage.portrait;
     const gift = this.state.screen === "gift";
-    const scale = Math.min((high * (gift ? 0.56 : tall ? 0.37 : 0.76)) / 105, (wide * (tall ? 0.7 : 0.36)) / 75) * (1 + this.punch * 0.16);
+    const scale =
+      Math.min(
+        (high * (gift ? 0.56 : tall ? 0.37 : 0.76)) / 105,
+        (wide * (tall ? 0.7 : 0.36)) / 75,
+      ) *
+      (1 + this.punch * 0.16);
     card.scale.setScalar(scale);
     const shake = this.punch * 0.02;
-    card.position.set((tall || gift ? 0 : -wide * 0.19) + (Math.random() - 0.5) * shake, (tall ? high * (gift ? 0 : 0.245) : 0) + Math.sin(time * 1.2) * 0.008, -2);
+    card.position.set(
+      (tall || gift ? 0 : -wide * 0.19) + (Math.random() - 0.5) * shake,
+      (tall ? high * (gift ? 0 : 0.245) : 0) + Math.sin(time * 1.2) * 0.008,
+      -2,
+    );
     this.spin *= Math.exp(-3.4 * dt);
-    const lean = this.look.way === "sensor" ? Math.sin(time * 0.8) * 0.5 : this.pointer.x * 0.55 + Math.sin(time * 0.8) * 0.16;
+    const lean =
+      this.look.way === "sensor"
+        ? Math.sin(time * 0.8) * 0.5
+        : this.pointer.x * 0.55 + Math.sin(time * 0.8) * 0.16;
     const flip = gift ? Math.PI : 0;
     card.rotation.y = lean + this.spin + flip;
     card.rotation.x = -this.pointer.y * 0.3 + Math.sin(time * 1.1) * 0.05;
@@ -187,13 +245,32 @@ export class Game {
     const { outside } = this.state;
     let hint = this.state.hint;
     if (held) hint = held.grip > 0.75 ? "Nearly..." : "Keep your hand on it";
-    else if (targets.some((target) => target.leap || (target.rested < 1.6 && target.grip > 0))) hint = "It ran. Get it!";
+    else if (
+      targets.some(
+        (target) => target.leap || (target.rested < 1.6 && target.grip > 0),
+      )
+    )
+      hint = "It ran. Get it!";
     else if (outside === "yes") {
       const near = targets[0]?.metres;
-      if (near) hint = near <= REACH ? "One is really close. Look around" : `Nearest one: ${Math.round(near)} m. Walk.`;
+      if (near)
+        hint =
+          near <= REACH
+            ? "One is really close. Look around"
+            : `Nearest one: ${Math.round(near)} m. Walk.`;
     } else if (outside === "no") {
-      const way = this.look.way === "mouse" ? "Mouse to the side to look around" : this.look.way === "drag" ? "Drag to look around" : "Turn around. They are in here";
-      hint = this.state.caught === 1 ? "One more, then look up" : this.state.caught ? "More in here" : way;
+      const way =
+        this.look.way === "mouse"
+          ? "Mouse to the side to look around"
+          : this.look.way === "drag"
+            ? "Drag to look around"
+            : "Turn around. They are in here";
+      hint =
+        this.state.caught === 1
+          ? "One more, then look up"
+          : this.state.caught
+            ? "More in here"
+            : way;
     }
     if (hint !== this.state.hint) this.set({ hint });
   }
@@ -221,7 +298,8 @@ export class Game {
     this.follow(event);
     const { screen, eating, busy } = this.state;
     const ray = this.stage.ray(this.pointer);
-    if (screen === "home" && this.bar && !busy) this.biteBar(this.bar.hit(ray), true);
+    if (screen === "home" && this.bar && !busy)
+      this.biteBar(this.bar.hit(ray), true);
     if (screen === "hunt" && this.giant && !busy) this.biteGiant(ray);
     if (screen === "gift") this.unwrap();
     if ((screen === "reveal" || screen === "card") && this.card && !busy) {
@@ -230,7 +308,13 @@ export class Game {
     }
   };
 
-  private crumble(voxels: Voxels, cells: { x: number; y: number }[], at: THREE.Vector2, radius: number, loud = true) {
+  private crumble(
+    voxels: Voxels,
+    cells: { x: number; y: number }[],
+    at: THREE.Vector2,
+    radius: number,
+    loud = true,
+  ) {
     const last = voxels.bite(at.x, at.y, radius);
     this.stage.freeze = 0.045;
     cells.forEach((cell, i) => {
@@ -247,7 +331,15 @@ export class Game {
   private async biteBar(at: THREE.Vector2 | null, loud: boolean) {
     const bar = this.bar!;
     const cells = this.shapes.barCells[KINDS[this.barKind]];
-    if (!at || bar.get("Form") < 1 || !cells.some((cell, i) => !this.eaten.has(i) && Math.hypot(cell.x - at.x, cell.y - at.y) < 4)) return;
+    if (
+      !at ||
+      bar.get("Form") < 1 ||
+      !cells.some(
+        (cell, i) =>
+          !this.eaten.has(i) && Math.hypot(cell.x - at.x, cell.y - at.y) < 4,
+      )
+    )
+      return;
     if (this.crumble(bar, cells, at, 9, loud) < 0.62) return;
     // Mostly gone: the rest falls and the next flavour flies in.
     this.set({ busy: true });
@@ -266,7 +358,13 @@ export class Game {
     sound.press();
     this.set({ busy: true });
     await Look.askForMotion();
-    if (matchMedia("(pointer: coarse)").matches) await this.openCamera();
+    if (matchMedia("(pointer: coarse)").matches) {
+      // Some in-app browsers never answer. The shop is fine too.
+      await Promise.race([
+        this.openCamera(),
+        new Promise((done) => setTimeout(done, 12000)),
+      ]);
+    }
     const bar = this.bar;
     if (bar) {
       sound.crunch();
@@ -279,7 +377,13 @@ export class Game {
     this.shop.group.visible = !this.state.camera;
     this.hunt.show(true);
     sound.rip();
-    this.set({ screen: "hunt", wall: "tearing", caught: 0, outside: outside ? "looking" : "no", hint: outside ? "Finding you..." : "" });
+    this.set({
+      screen: "hunt",
+      wall: "tearing",
+      caught: 0,
+      outside: outside ? "looking" : "no",
+      hint: outside ? "Finding you..." : "",
+    });
     await this.stage.wait(0.65);
     this.set({ wall: "open", busy: false });
     if (outside) this.goOutside();
@@ -294,54 +398,84 @@ export class Game {
 
   private goOutside() {
     this.stopPosition();
-    const done = new Set<string>();
     this.hunt.onCatch = (target) => {
-      if (target.key) done.add(target.key);
+      if (target.key) this.taken.add(target.key);
       this.reveal(target);
     };
-    this.stopPosition = followPosition(
-      (lat, lon) => {
-        if (this.state.outside === "no") return;
-        const day = new Date().toDateString();
-        const drops = dropsNear(lat, lon, day).filter((drop) => !done.has(drop.key)).slice(0, 5);
-        const north = this.look.heading === null ? 0 : this.look.yaw - (this.look.heading * Math.PI) / 180;
-        for (const target of this.hunt.targets.filter((target) => !drops.some((drop) => drop.key === target.key))) {
-          this.hunt.targets.splice(this.hunt.targets.indexOf(target), 1);
-          this.hunt.drop(target);
-        }
-        for (const drop of drops) {
-          const yaw = (drop.bearing * Math.PI) / 180 + north;
-          const distance = THREE.MathUtils.clamp(drop.metres / 9, 2.2, 14);
-          const target = this.hunt.targets.find((target) => target.key === drop.key) ?? this.hunt.add(drop.kind, drop.finish, yaw, 0.05, distance);
-          target.key = drop.key;
-          target.metres = drop.metres;
-          target.distance = distance;
-          if (!target.grip) target.yaw = yaw;
-        }
-        this.hunt.targets.sort((a, b) => (a.metres ?? 0) - (b.metres ?? 0));
-        this.set({ outside: "yes" });
-      },
-      () => {
-        if (this.state.outside !== "looking") return;
-        this.set({ outside: "failed", hint: "No location, so they are in here instead" });
-        this.fillRoom();
-        this.stage.wait(3).then(() => this.state.outside === "failed" && this.set({ outside: "no" }));
-      },
-    );
+    const failed = () => {
+      if (this.state.outside !== "looking") return;
+      this.stopPosition();
+      this.set({
+        outside: "failed",
+        hint: "No location, so they are in here instead",
+      });
+      this.fillRoom();
+      this.stage
+        .wait(3)
+        .then(
+          () => this.state.outside === "failed" && this.set({ outside: "no" }),
+        );
+    };
+    this.stage.wait(20).then(failed);
+    this.stopPosition = followPosition((lat, lon) => {
+      if (this.state.outside === "no") return;
+      const day = new Date().toDateString();
+      const drops = dropsNear(lat, lon, day)
+        .filter((drop) => !this.taken.has(drop.key))
+        .slice(0, 5);
+      const north =
+        this.look.heading === null
+          ? 0
+          : this.look.yaw - (this.look.heading * Math.PI) / 180;
+      for (const target of this.hunt.targets.filter(
+        (target) => !drops.some((drop) => drop.key === target.key),
+      )) {
+        this.hunt.targets.splice(this.hunt.targets.indexOf(target), 1);
+        this.hunt.drop(target);
+      }
+      for (const drop of drops) {
+        const yaw = (drop.bearing * Math.PI) / 180 + north;
+        const distance = THREE.MathUtils.clamp(drop.metres / 9, 2.2, 14);
+        const target =
+          this.hunt.targets.find((target) => target.key === drop.key) ??
+          this.hunt.add(drop.kind, drop.finish, yaw, 0.05, distance);
+        target.key = drop.key;
+        target.metres = drop.metres;
+        target.distance = distance;
+        if (!target.grip) target.yaw = yaw;
+      }
+      this.hunt.targets.sort((a, b) => (a.metres ?? 0) - (b.metres ?? 0));
+      this.set({ outside: "yes" });
+    }, failed);
   }
 
   async openCamera() {
-    if (!navigator.mediaDevices?.getUserMedia) return;
+    if (!navigator.mediaDevices?.getUserMedia || this.opening || this.stream)
+      return;
+    this.opening = true;
     try {
-      this.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 } }, audio: false });
-      this.video.srcObject = this.stream;
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 } },
+        audio: false,
+      });
+      const left = this.state.screen !== "hunt" && !this.state.busy;
+      if (left || this.stopped) {
+        for (const track of stream.getTracks()) track.stop();
+        return;
+      }
+      this.stream = stream;
+      this.video.srcObject = stream;
       await this.video.play();
       // A laptop camera looks at the player, so it has to act like a mirror.
-      this.mirrored = matchMedia("(pointer: fine)").matches && this.stream.getVideoTracks()[0]?.getSettings().facingMode !== "environment";
+      this.mirrored =
+        matchMedia("(pointer: fine)").matches &&
+        stream.getVideoTracks()[0]?.getSettings().facingMode !== "environment";
       this.shop.group.visible = false;
       this.set({ camera: true });
     } catch {
       this.closeCamera(); // Refused or missing: the shop stands in for the room.
+    } finally {
+      this.opening = false;
     }
   }
 
@@ -355,10 +489,18 @@ export class Game {
 
   async takePhoto() {
     sound.shutter();
-    const blob = await this.stage.photo(this.state.camera ? this.video : null, this.mirrored);
+    const blob = await this.stage.photo(
+      this.state.camera ? this.video : null,
+      this.mirrored,
+    );
     if (!blob) return;
     this.dropPhoto();
-    this.set({ photo: { url: URL.createObjectURL(blob), file: new File([blob], "wild-chocolate.png", { type: "image/png" }) } });
+    this.set({
+      photo: {
+        url: URL.createObjectURL(blob),
+        file: new File([blob], "wild-chocolate.png", { type: "image/png" }),
+      },
+    });
   }
 
   dropPhoto() {
@@ -372,8 +514,17 @@ export class Game {
     const scale = Math.min((high * 0.66) / 43, (wide * 0.92) / 46);
     const squash = 1 - this.punch * 0.13;
     giant.scale.set(scale / squash, scale * squash, scale);
-    giant.position.set(Math.sin(this.giantYaw) * 4, this.giantUp + high * 0.02, -Math.cos(this.giantYaw) * 4);
-    giant.rotation.set(Math.sin(time * 1.7) * 0.05, -this.giantYaw + Math.sin(time * 1.1) * 0.2, Math.sin(time * 1.4) * 0.03, "YXZ");
+    giant.position.set(
+      Math.sin(this.giantYaw) * 4,
+      this.giantUp + high * 0.02,
+      -Math.cos(this.giantYaw) * 4,
+    );
+    giant.rotation.set(
+      Math.sin(time * 1.7) * 0.05,
+      -this.giantYaw + Math.sin(time * 1.1) * 0.2,
+      Math.sin(time * 1.4) * 0.03,
+      "YXZ",
+    );
     giant.set("Time", time);
   }
 
@@ -410,8 +561,14 @@ export class Game {
     sound.boom();
     navigator.vibrate?.([120, 40, 80]);
     // Splinters where it hit the floor.
-    for (const x of [-19, -9, 8, 18]) giant.bite(x, -20 + Math.random() * 3, 3.4);
-    this.set({ busy: false, shout: "Eat it!", hint: this.look.way === "mouse" ? "Click it to pieces" : "Tap it to pieces" });
+    for (const x of [-19, -9, 8, 18])
+      giant.bite(x, -20 + Math.random() * 3, 3.4);
+    this.set({
+      busy: false,
+      shout: "EAT IT!",
+      hint:
+        this.look.way === "mouse" ? "Click it to pieces" : "Tap it to pieces",
+    });
     await this.stage.wait(1.1);
     this.set({ shout: "" });
   }
@@ -420,10 +577,17 @@ export class Game {
     const giant = this.giant!;
     const cells = this.shapes.barCells[this.giantKind];
     const at = giant.hit(ray);
-    if (!at || !cells.some((cell, i) => !this.eaten.has(i) && Math.hypot(cell.x - at.x, cell.y - at.y) < 5)) return;
-    const gone = this.crumble(giant, cells, at, 7.5);
+    if (
+      !at ||
+      !cells.some(
+        (cell, i) =>
+          !this.eaten.has(i) && Math.hypot(cell.x - at.x, cell.y - at.y) < 4,
+      )
+    )
+      return;
+    const gone = this.crumble(giant, cells, at, 5.6);
     this.shake = Math.max(this.shake, 0.22 + gone * 0.3);
-    if (gone < 0.7) return;
+    if (gone < 0.8) return;
     this.set({ busy: true, hint: "", shout: "" });
     sound.boom();
     this.shake = 1;
@@ -500,7 +664,12 @@ export class Game {
   }
 
   private async reveal(target: Target) {
-    const place = this.state.outside === "yes" ? "outside" : this.state.camera ? "this room" : "the shop";
+    const place =
+      this.state.outside === "yes"
+        ? "outside"
+        : this.state.camera
+          ? "this room"
+          : "the shop";
     sound.grab();
     this.shake = 0.35;
     navigator.vibrate?.([20, 40, 60]);
@@ -514,10 +683,18 @@ export class Game {
 
   private async present(card: Card) {
     store.add(card);
-    this.set({ screen: "reveal", card, gone: false, eating: false, caught: this.state.caught + 1 });
+    this.set({
+      screen: "reveal",
+      card,
+      gone: false,
+      eating: false,
+      caught: this.state.caught + 1,
+    });
     const mesh = this.hold(card);
     mesh.set("Form", 0);
-    await (card.kind === "dark" ? this.paper.night() : this.paper.cover(card.kind));
+    await (card.kind === "dark"
+      ? this.paper.night()
+      : this.paper.cover(card.kind));
     this.hunt.show(false);
     await this.assemble(card, mesh);
     this.set({ busy: false });
@@ -531,7 +708,13 @@ export class Game {
     this.set({ busy: true });
     await this.dismiss();
     this.hunt.show(true);
-    this.set({ screen: "hunt", card: null, busy: false, gone: false, eating: false });
+    this.set({
+      screen: "hunt",
+      card: null,
+      busy: false,
+      gone: false,
+      eating: false,
+    });
     if (this.state.outside !== "no") return;
     if (this.state.caught === 2) this.dropGiant();
     else if (this.hunt.targets.length) this.hunt.refill();
@@ -559,7 +742,8 @@ export class Game {
     const mesh = this.card!;
     const at = mesh.hit(ray);
     if (!card || !at || Math.abs(at.x) > 40 || Math.abs(at.y) > 55) return;
-    if (this.crumble(mesh, this.shapes.cardCells[card.kind], at, 18) < 0.72) return;
+    if (this.crumble(mesh, this.shapes.cardCells[card.kind], at, 18) < 0.72)
+      return;
     this.set({ busy: true });
     mesh.mode("drop");
     await this.stage.tween(0.6, (t) => mesh.set("Form", 1 - t));
@@ -579,10 +763,18 @@ export class Game {
       await this.dismiss();
     }
     this.leaveHunt();
-    this.set({ screen: "box", wall: "shut", busy: false, card: null, gone: false, eating: false });
+    this.set({
+      screen: "box",
+      wall: "shut",
+      busy: false,
+      card: null,
+      gone: false,
+      eating: false,
+    });
   }
 
   async openCard(card: Card) {
+    if (this.state.busy) return;
     sound.press();
     this.set({ screen: "card", card, gone: false, eating: false, busy: true });
     const mesh = this.hold(card);
@@ -602,7 +794,14 @@ export class Game {
     const mesh = this.card;
     if (!card || busy || !mesh || !pot.length) return;
     this.set({ busy: true });
-    const made = { ...makeCard(card.kind, card.finish === "plain" ? "foil" : "gold", "the pot"), cocoa: card.cocoa };
+    const made = {
+      ...makeCard(
+        card.kind,
+        card.finish === "plain" ? "foil" : "gold",
+        "the pot",
+      ),
+      cocoa: card.cocoa,
+    };
     for (let i = 0; i < pot.length; i++) {
       mesh.mode("burst");
       if (i) await this.stage.tween(0.28, (t) => mesh.set("Form", t));
@@ -626,7 +825,13 @@ export class Game {
     sound.press();
     this.set({ busy: true });
     await this.dismiss();
-    this.set({ screen: "box", card: null, busy: false, gone: false, eating: false });
+    this.set({
+      screen: "box",
+      card: null,
+      busy: false,
+      gone: false,
+      eating: false,
+    });
   }
 
   goHome() {
@@ -687,6 +892,8 @@ export class Game {
     this.stopPosition();
     for (const track of this.stream?.getTracks() ?? []) track.stop();
     window.removeEventListener("pointermove", this.follow);
+    window.removeEventListener("pointerdown", this.awake);
+    window.removeEventListener("keydown", this.awake);
     this.canvas.removeEventListener("pointerdown", this.tap);
     this.look.stop();
     this.stage.stop();

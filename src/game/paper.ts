@@ -30,20 +30,33 @@ void main() {
   gl_FragColor = vec4(color, 1.0);
 }`;
 
-const rgb = (hex: string) => new THREE.Vector3(...[1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16) / 255));
+const rgb = (hex: string) =>
+  new THREE.Vector3(
+    ...[1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16) / 255),
+  );
 
 export class Paper {
   private mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
 
-  constructor(private stage: Stage, canvas: HTMLCanvasElement) {
+  constructor(
+    private stage: Stage,
+    canvas: HTMLCanvasElement,
+  ) {
     const material = new THREE.ShaderMaterial({
-      vertexShader: "void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }",
+      vertexShader:
+        "void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }",
       fragmentShader: shader,
       depthTest: false,
       depthWrite: false,
       uniforms: {
-        uOn: { value: 0 }, uNight: { value: 0 }, uLeave: { value: 0 }, uTime: { value: 0 }, uPixel: { value: 4 },
-        uSize: { value: new THREE.Vector2() }, uTint: { value: new THREE.Vector3() }, uShade: { value: new THREE.Vector3() },
+        uOn: { value: 0 },
+        uNight: { value: 0 },
+        uLeave: { value: 0 },
+        uTime: { value: 0 },
+        uPixel: { value: 4 },
+        uSize: { value: new THREE.Vector2() },
+        uTint: { value: new THREE.Vector3() },
+        uShade: { value: new THREE.Vector3() },
       },
     });
     this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material);

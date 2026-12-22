@@ -8,7 +8,9 @@ export default function NotFound() {
       <Title />
       <div className="home lost">
         <p>Somebody already ate this page.</p>
-        <Link className="button milk" href="/">Go hunting</Link>
+        <Link className="button milk" href="/">
+          Go hunting
+        </Link>
       </div>
       <div className="frame" />
     </main>

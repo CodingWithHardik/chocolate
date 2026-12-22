@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { sameAs, store } from "@/game/box";
+import { KEY, sameAs, store } from "@/game/box";
 import { type Card, cardName, serial, unpackGift } from "@/game/cards";
 import { Game } from "@/game/game";
 import { BoxView } from "./BoxView";
@@ -9,7 +9,7 @@ import { Button } from "./Button";
 import { Facts } from "./Facts";
 import { Gift } from "./Gift";
 import { Hud } from "./Hud";
-import { Title } from "./Title";
+import { Title, Word } from "./Title";
 
 export function App({ login }: { login: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -19,11 +19,26 @@ export function App({ login }: { login: boolean }) {
   useEffect(() => {
     store.load();
     const made = new Game(canvas.current!, video.current!);
-    const packed = location.hash.startsWith("#gift=") ? unpackGift(location.hash.slice(6)) : null;
-    made.load(packed && !store.now().opened.includes(packed.id) ? packed : null);
-    if (process.env.NODE_ENV === "development") Object.assign(window, { game: made, box: store });
+    const packed = location.hash.startsWith("#gift=")
+      ? unpackGift(location.hash.slice(6))
+      : null;
+    made.load(
+      packed && !store.now().opened.includes(packed.id) ? packed : null,
+    );
+    if (process.env.NODE_ENV === "development")
+      Object.assign(window, { game: made, box: store });
     setGame(made);
-    return () => made.stop();
+    // Another tab may have changed the box, or somebody pasted a gift link into this one.
+    const sync = (event: StorageEvent) => event.key === KEY && store.load();
+    const reload = () =>
+      location.hash.startsWith("#gift=") && location.reload();
+    window.addEventListener("storage", sync);
+    window.addEventListener("hashchange", reload);
+    return () => {
+      window.removeEventListener("storage", sync);
+      window.removeEventListener("hashchange", reload);
+      made.stop();
+    };
   }, []);
 
   return (
@@ -46,14 +61,19 @@ function Screens({ game, login }: { game: Game; login: boolean }) {
     store.remove(given.id);
     setGift(given);
   };
-  const leaveCard = () => (screen === "reveal" ? game.keep() : game.closeCard());
+  const leaveCard = () =>
+    screen === "reveal" ? game.keep() : game.closeCard();
 
   return (
     <>
       {wall !== "open" && (
         <div className={`wall ${wall}`}>
-          <div className="half top"><i /></div>
-          <div className="half bottom"><i /></div>
+          <div className="half top">
+            <i />
+          </div>
+          <div className="half bottom">
+            <i />
+          </div>
         </div>
       )}
 
@@ -61,11 +81,32 @@ function Screens({ game, login }: { game: Game; login: boolean }) {
         <>
           <Title />
           <div className={`home ${busy ? "away" : ""}`}>
-            <p>Chocolate cards are loose in this room. Find one, grab it before it runs, then keep it or eat it.</p>
+            <p>
+              Chocolate cards are loose in this room. Find one, grab it before
+              it runs, then keep it or eat it.
+            </p>
             <div className="row">
-              <Button tint="milk" disabled={!state.ready} onClick={() => game.start(false)}>Go hunting</Button>
-              <Button small disabled={!state.ready} onClick={() => game.start(true)}>Hunt outside</Button>
-              <Button small disabled={!state.ready} onClick={() => game.openBox()}>My box{box.cards.length ? ` (${box.cards.length})` : ""}</Button>
+              <Button
+                tint="milk"
+                disabled={!state.ready}
+                onClick={() => game.start(false)}
+              >
+                Go hunting
+              </Button>
+              <Button
+                small
+                disabled={!state.ready}
+                onClick={() => game.start(true)}
+              >
+                Hunt outside
+              </Button>
+              <Button
+                small
+                disabled={!state.ready}
+                onClick={() => game.openBox()}
+              >
+                My box{box.cards.length ? ` (${box.cards.length})` : ""}
+              </Button>
             </div>
           </div>
         </>
@@ -74,28 +115,52 @@ function Screens({ game, login }: { game: Game; login: boolean }) {
       {screen === "hunt" && wall === "open" && (
         <div className="hunt">
           <Hud game={game} />
-          <p className="hint" aria-live="polite">{state.hint}</p>
+          <p className="hint" aria-live="polite">
+            {state.hint}
+          </p>
           <div className="corner left">
-            <Button small onClick={() => game.goHome()}>Leave</Button>
+            <Button small onClick={() => game.goHome()}>
+              Leave
+            </Button>
           </div>
           <div className="corner right">
-            <Button small onClick={() => (state.camera ? game.closeCamera() : game.openCamera())}>{state.camera ? "Camera off" : "Camera on"}</Button>
-            <Button small onClick={() => game.takePhoto()}>Photo</Button>
-            <Button small tint="dark" onClick={() => game.openBox()}>Box {box.cards.length}</Button>
+            <Button
+              small
+              onClick={() =>
+                state.camera ? game.closeCamera() : game.openCamera()
+              }
+            >
+              {state.camera ? "Camera off" : "Camera on"}
+            </Button>
+            <Button small onClick={() => game.takePhoto()}>
+              Photo
+            </Button>
+            <Button small tint="dark" onClick={() => game.openBox()}>
+              Box {box.cards.length}
+            </Button>
           </div>
         </div>
       )}
 
-      {state.shout && <h2 className="shout">{state.shout}</h2>}
+      {state.shout && (
+        <h2 className="shout" aria-label={state.shout}>
+          <Word text={state.shout} />
+        </h2>
+      )}
 
       {(screen === "reveal" || screen === "card") && card && !busy && (
         <div className={`up-close ${card.kind} ${state.gone ? "gone" : ""}`}>
           {state.gone ? (
             <>
               <h2>Gone.</h2>
-              <p className="aside">You ate the only {cardName(card)} with the number {serial(card)}.</p>
+              <p className="aside">
+                You ate the only {cardName(card)} with the number {serial(card)}
+                .
+              </p>
               <div className="row">
-                <Button onClick={leaveCard}>{screen === "reveal" ? "Find more" : "Back"}</Button>
+                <Button onClick={leaveCard}>
+                  {screen === "reveal" ? "Find more" : "Back"}
+                </Button>
               </div>
             </>
           ) : state.eating ? (
@@ -108,10 +173,20 @@ function Screens({ game, login }: { game: Game; login: boolean }) {
               <h2>{cardName(card)}</h2>
               <Facts card={card} />
               <div className="row">
-                <Button onClick={leaveCard}>{screen === "reveal" ? "Keep it" : "Back"}</Button>
-                {sameAs(card).length > 0 && <Button tint="dark" small onClick={() => game.melt()}>Melt 3 for {card.finish === "plain" ? "foil" : "gold"}</Button>}
-                <Button small onClick={() => game.startEating()}>Eat it</Button>
-                <Button small onClick={() => giveAway(card)}>Give it away</Button>
+                <Button onClick={leaveCard}>
+                  {screen === "reveal" ? "Keep it" : "Back"}
+                </Button>
+                {sameAs(card).length > 0 && (
+                  <Button tint="dark" small onClick={() => game.melt()}>
+                    Melt 3 for {card.finish === "plain" ? "foil" : "gold"}
+                  </Button>
+                )}
+                <Button small onClick={() => game.startEating()}>
+                  Eat it
+                </Button>
+                <Button small onClick={() => giveAway(card)}>
+                  Give it away
+                </Button>
               </div>
             </>
           )}
@@ -130,8 +205,14 @@ function Screens({ game, login }: { game: Game; login: boolean }) {
       {gift && (
         <Gift
           card={gift}
-          onDone={() => { setGift(null); leaveCard(); }}
-          onUndo={() => { store.add(gift); setGift(null); }}
+          onDone={() => {
+            setGift(null);
+            leaveCard();
+          }}
+          onUndo={() => {
+            store.add(gift);
+            setGift(null);
+          }}
         />
       )}
 
@@ -142,7 +223,9 @@ function Screens({ game, login }: { game: Game; login: boolean }) {
             <img src={state.photo.url} alt="Your hunt" />
             <div className="row">
               <SavePhoto photo={state.photo} />
-              <Button small onClick={() => game.dropPhoto()}>Close</Button>
+              <Button small onClick={() => game.dropPhoto()}>
+                Close
+              </Button>
             </div>
           </div>
         </div>
@@ -153,7 +236,21 @@ function Screens({ game, login }: { game: Game; login: boolean }) {
 
 // On a phone the share sheet can put the picture into the gallery. A download link cannot.
 function SavePhoto({ photo }: { photo: { url: string; file: File } }) {
-  const phone = matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [photo.file] });
-  if (!phone) return <a className="button milk" href={photo.url} download={photo.file.name}>Save</a>;
-  return <Button tint="milk" onClick={() => navigator.share({ files: [photo.file] }).catch(() => {})}>Share</Button>;
+  const phone =
+    matchMedia("(pointer: coarse)").matches &&
+    navigator.canShare?.({ files: [photo.file] });
+  if (!phone)
+    return (
+      <a className="button milk" href={photo.url} download={photo.file.name}>
+        Save
+      </a>
+    );
+  return (
+    <Button
+      tint="milk"
+      onClick={() => navigator.share({ files: [photo.file] }).catch(() => {})}
+    >
+      Share
+    </Button>
+  );
 }

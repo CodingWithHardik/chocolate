@@ -7,7 +7,10 @@ import { type Shapes, Voxels } from "./voxels";
 
 // Cards around the player, and the grab: keep the hand on a card until it gives up.
 
-const TEMPER: Record<Kind, { seconds: number; leaps: number[]; wriggle: number }> = {
+const TEMPER: Record<
+  Kind,
+  { seconds: number; leaps: number[]; wriggle: number }
+> = {
   milk: { seconds: 1.3, leaps: [0.45], wriggle: 0.03 },
   white: { seconds: 1.7, leaps: [0.35, 0.7], wriggle: 0.05 },
   dark: { seconds: 2.1, leaps: [0.28, 0.55, 0.82], wriggle: 0.075 },
@@ -40,17 +43,40 @@ export class Hunt {
   onLeap: () => void = () => {};
   private group = new THREE.Group();
 
-  constructor(private stage: Stage, private look: Look, private shapes: Shapes) {
+  constructor(
+    private stage: Stage,
+    private look: Look,
+    private shapes: Shapes,
+  ) {
     stage.scene.add(this.group);
   }
 
-  add(kind: Kind, finish: Finish, yaw: number, pitch: number, distance: number) {
+  add(
+    kind: Kind,
+    finish: Finish,
+    yaw: number,
+    pitch: number,
+    distance: number,
+  ) {
     const mesh = new Voxels(this.shapes.cards[kind], finish);
     mesh.mode("burst");
     mesh.set("Form", 0);
     const target: Target = {
-      kind, finish, mesh, yaw, pitch, distance, metres: null, key: null,
-      grip: 0, leaps: 0, rested: 9, leap: null, seen: false, phase: Math.random() * 6, tick: 0,
+      kind,
+      finish,
+      mesh,
+      yaw,
+      pitch,
+      distance,
+      metres: null,
+      key: null,
+      grip: 0,
+      leaps: 0,
+      rested: 9,
+      leap: null,
+      seen: false,
+      phase: Math.random() * 6,
+      tick: 0,
     };
     this.group.add(mesh);
     this.targets.push(target);
@@ -61,15 +87,30 @@ export class Hunt {
   // One of each around the player. The first is just outside the picture, so there is something to find.
   fillRoom(lucky: boolean) {
     const side = Math.random() < 0.5 ? 1 : -1;
-    this.add(lucky ? "dark" : "milk", rollFinish(lucky), side * 0.75, 0.02, 2.1);
+    this.add(
+      lucky ? "dark" : "milk",
+      rollFinish(lucky),
+      side * 0.75,
+      0.02,
+      2.1,
+    );
     this.add("white", rollFinish(false), side * -1.35, 0.16, 2.6);
     this.add("dark", rollFinish(false), side * 2.7, -0.06, 3);
   }
 
   refill() {
-    const missing = KINDS.find((kind) => !this.targets.some((target) => target.kind === kind));
+    const missing = KINDS.find(
+      (kind) => !this.targets.some((target) => target.kind === kind),
+    );
     if (!missing) return;
-    this.add(missing, rollFinish(false), this.look.yaw + (Math.random() < 0.5 ? 1 : -1) * (1.2 + Math.random() * 1.6), Math.random() * 0.3 - 0.1, 2.2 + Math.random());
+    this.add(
+      missing,
+      rollFinish(false),
+      this.look.yaw +
+        (Math.random() < 0.5 ? 1 : -1) * (1.2 + Math.random() * 1.6),
+      Math.random() * 0.3 - 0.1,
+      2.2 + Math.random(),
+    );
   }
 
   // Only the nearest card outside may be grabbed, and only when the player really is close.
@@ -96,7 +137,8 @@ export class Hunt {
       }
     }
     this.held = best;
-    for (const target of this.targets) this.squeeze(target, target === best, dt);
+    for (const target of this.targets)
+      this.squeeze(target, target === best, dt);
   }
 
   private place(target: Target, dt: number, time: number) {
@@ -113,10 +155,27 @@ export class Hunt {
       if (leap.t === 1) target.leap = null;
     }
     const fear = Math.min(1, target.grip * 3) * temper.wriggle;
-    yaw += (Math.sin(time * 9 + phase) + Math.sin(time * 14.3 + phase * 2)) * fear;
-    pitch += Math.sin(time * 11.7 + phase) * fear + Math.sin(time * 1.4 + phase) * 0.02;
-    mesh.position.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)).multiplyScalar(target.distance);
-    mesh.rotation.set(Math.sin(time * 0.9 + phase) * 0.1, -yaw + Math.sin(time * 0.8 + phase) * 0.42 + (target.leap ? target.leap.t * 6.283 : 0), Math.sin(time * 9 + phase) * fear * 4 + Math.sin(time * 1.1 + phase) * 0.05, "YXZ");
+    yaw +=
+      (Math.sin(time * 9 + phase) + Math.sin(time * 14.3 + phase * 2)) * fear;
+    pitch +=
+      Math.sin(time * 11.7 + phase) * fear +
+      Math.sin(time * 1.4 + phase) * 0.02;
+    mesh.position
+      .set(
+        Math.sin(yaw) * Math.cos(pitch),
+        Math.sin(pitch),
+        -Math.cos(yaw) * Math.cos(pitch),
+      )
+      .multiplyScalar(target.distance);
+    mesh.rotation.set(
+      Math.sin(time * 0.9 + phase) * 0.1,
+      -yaw +
+        Math.sin(time * 0.8 + phase) * 0.42 +
+        (target.leap ? target.leap.t * 6.283 : 0),
+      Math.sin(time * 9 + phase) * fear * 4 +
+        Math.sin(time * 1.1 + phase) * 0.05,
+      "YXZ",
+    );
     mesh.set("Time", time);
   }
 
@@ -138,9 +197,17 @@ export class Hunt {
       }
     } else {
       target.rested += dt;
-      if (target.rested > 1.6) target.grip = Math.max(0, target.grip - dt * 0.18);
+      if (target.rested > 1.6)
+        target.grip = Math.max(0, target.grip - dt * 0.18);
     }
-    target.mesh.set("Pull", THREE.MathUtils.lerp(target.mesh.get("Pull"), on ? Math.min(1, target.grip * 1.2) : 0, 1 - Math.exp(-9 * dt)));
+    target.mesh.set(
+      "Pull",
+      THREE.MathUtils.lerp(
+        target.mesh.get("Pull"),
+        on ? Math.min(1, target.grip * 1.2) : 0,
+        1 - Math.exp(-9 * dt),
+      ),
+    );
     if (target.grip >= 1) {
       this.targets.splice(this.targets.indexOf(target), 1);
       this.onCatch(target);
@@ -149,7 +216,12 @@ export class Hunt {
 
   private jump(target: Target) {
     const side = Math.random() < 0.5 ? 1 : -1;
-    target.leap = { from: target.yaw, to: target.yaw + side * (0.38 + Math.random() * 0.25), pitch: Math.random() * 0.36 - 0.14, t: 0 };
+    target.leap = {
+      from: target.yaw,
+      to: target.yaw + side * (0.38 + Math.random() * 0.25),
+      pitch: Math.random() * 0.36 - 0.14,
+      t: 0,
+    };
     sound.escape();
     this.onLeap();
   }

@@ -3,7 +3,11 @@ import { type Card, cardName, serial } from "@/game/cards";
 // The back of a chocolate wrapper: the numbers of this one card.
 export function Facts({ card }: { card: Card }) {
   const found = new Date(card.at);
-  const rows: [string, number][] = [["Snap", card.snap], ["Melt", card.melt], ["Wildness", card.wild]];
+  const rows: [string, number][] = [
+    ["Snap", card.snap],
+    ["Melt", card.melt],
+    ["Wildness", card.wild],
+  ];
   return (
     <dl className={`facts ${card.kind}`}>
       <div className="facts-title">Chocolate Facts</div>
@@ -19,13 +23,23 @@ export function Facts({ card }: { card: Card }) {
         <div className="facts-row" key={name}>
           <dt>{name}</dt>
           <dd>
-            <span aria-hidden="true">{Array.from({ length: 10 }, (_, i) => <i key={i} className={i < Math.round(value / 10) ? "on" : ""} />)}</span>
+            <span aria-hidden="true">
+              {Array.from({ length: 10 }, (_, i) => (
+                <i key={i} className={i < Math.round(value / 10) ? "on" : ""} />
+              ))}
+            </span>
             <b>{value}%</b>
           </dd>
         </div>
       ))}
       <p>
-        {FROM[card.place] ?? `Found in ${card.place}`}, {found.toLocaleDateString("en-GB", { day: "numeric", month: "short" })}, {found.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}. {FINISH_NOTE[card.finish]}
+        {FROM[card.place] ?? `Found in ${card.place}`},{" "}
+        {found.toLocaleDateString("en-GB", { day: "numeric", month: "short" })},{" "}
+        {found.toLocaleTimeString("en-GB", {
+          hour: "2-digit",
+          minute: "2-digit",
+        })}
+        . {FINISH_NOTE[card.finish]}
       </p>
       <span className="sr-only">{cardName(card)}</span>
     </dl>

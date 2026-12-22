@@ -17,7 +17,12 @@ export class Stage {
   freeze = 0; // Seconds the picture stands still, so that a hit is felt.
 
   constructor(private canvas: HTMLCanvasElement) {
-    this.renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "high-performance" });
+    this.renderer = new THREE.WebGLRenderer({
+      canvas,
+      alpha: true,
+      antialias: true,
+      powerPreference: "high-performance",
+    });
     // The colours in the shaders are the exact colours of the pixel art.
     this.renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
     THREE.ColorManagement.enabled = false;
@@ -108,11 +113,24 @@ export class Stage {
     c.fillStyle = "#000";
     c.fillRect(0, 0, picture.width, picture.height);
     c.fillStyle = "#663931";
-    c.fillRect(edge * 0.4, edge * 0.4, picture.width - edge * 0.8, picture.height - edge * 0.8);
+    c.fillRect(
+      edge * 0.4,
+      edge * 0.4,
+      picture.width - edge * 0.8,
+      picture.height - edge * 0.8,
+    );
     c.fillStyle = "#b88356";
-    c.fillRect(edge * 0.8, edge * 0.8, picture.width - edge * 1.6, picture.height - edge * 1.6);
+    c.fillRect(
+      edge * 0.8,
+      edge * 0.8,
+      picture.width - edge * 1.6,
+      picture.height - edge * 1.6,
+    );
     if (video?.videoWidth) {
-      const scale = Math.max(width / video.videoWidth, height / video.videoHeight);
+      const scale = Math.max(
+        width / video.videoWidth,
+        height / video.videoHeight,
+      );
       const w = width / scale;
       const h = height / scale;
       c.save();
@@ -120,11 +138,23 @@ export class Stage {
         c.translate(picture.width, 0);
         c.scale(-1, 1);
       }
-      c.drawImage(video, (video.videoWidth - w) / 2, (video.videoHeight - h) / 2, w, h, edge, edge, width, height);
+      c.drawImage(
+        video,
+        (video.videoWidth - w) / 2,
+        (video.videoHeight - h) / 2,
+        w,
+        h,
+        edge,
+        edge,
+        width,
+        height,
+      );
       c.restore();
     }
     c.drawImage(this.canvas, edge, edge);
-    return new Promise<Blob | null>((done) => picture.toBlob(done, "image/png"));
+    return new Promise<Blob | null>((done) =>
+      picture.toBlob(done, "image/png"),
+    );
   }
 
   stop() {

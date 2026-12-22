@@ -33,7 +33,8 @@ export function dropsNear(lat: number, lon: number, day: string): Drop[] {
       const key = `${day}/${y}/${x}`;
       const rnd = dice(key);
       const north = ((y + rnd()) * STEP - lat) * METRES;
-      const east = ((x + rnd()) * STEP - lon) * METRES * Math.cos((lat * Math.PI) / 180);
+      const east =
+        ((x + rnd()) * STEP - lon) * METRES * Math.cos((lat * Math.PI) / 180);
       const rare = rnd();
       const shine = rnd();
       drops.push({
@@ -48,7 +49,10 @@ export function dropsNear(lat: number, lon: number, day: string): Drop[] {
   return drops.sort((a, b) => a.metres - b.metres);
 }
 
-export function followPosition(found: (lat: number, lon: number) => void, failed: () => void) {
+export function followPosition(
+  found: (lat: number, lon: number) => void,
+  failed: () => void,
+) {
   if (!navigator.geolocation) {
     failed();
     return () => {};

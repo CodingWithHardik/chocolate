@@ -43,17 +43,30 @@ KWWWWWWWWWWWWWK.
 ...KSSSSSSSSK...
 ...KRRRRRRRRK...
 ...KKKKKKKKKK...`;
-const INK: Record<string, string> = { K: "#24110b", W: "#fffdf7", S: "#c9ae86", R: "#c93b3b" };
+const INK: Record<string, string> = {
+  K: "#24110b",
+  W: "#fffdf7",
+  S: "#c9ae86",
+  R: "#c93b3b",
+};
 
-function drawHand(c: CanvasRenderingContext2D, grip: number, held: boolean, kind: Kind) {
+function drawHand(
+  c: CanvasRenderingContext2D,
+  grip: number,
+  held: boolean,
+  kind: Kind,
+) {
   c.clearRect(0, 0, 24, 30);
-  (held ? SHUT : OPEN).trim().split("\n").forEach((row, y) => {
-    [...row].forEach((ink, x) => {
-      if (ink === ".") return;
-      c.fillStyle = INK[ink];
-      c.fillRect(x + 4, y, 1, 1);
+  (held ? SHUT : OPEN)
+    .trim()
+    .split("\n")
+    .forEach((row, y) => {
+      [...row].forEach((ink, x) => {
+        if (ink === ".") return;
+        c.fillStyle = INK[ink];
+        c.fillRect(x + 4, y, 1, 1);
+      });
     });
-  });
   if (grip <= 0) return;
   // The meter is a small bar of chocolate that fills square by square.
   c.fillStyle = "#24110b";
@@ -79,7 +92,8 @@ function drawCompass(c: CanvasRenderingContext2D, game: Game) {
   const step = Math.PI / 12;
   for (let i = -8; i <= 8; i++) {
     const at = i * step - (game.look.yaw % step);
-    if (Math.abs(at) < SPAN) c.fillRect(Math.round(middle + (at / SPAN) * (middle - 3)), 10, 1, 3);
+    if (Math.abs(at) < SPAN)
+      c.fillRect(Math.round(middle + (at / SPAN) * (middle - 3)), 10, 1, 3);
   }
   c.fillStyle = "#fffdf7";
   c.fillRect(middle, 2, 1, 13);
@@ -90,7 +104,12 @@ function drawCompass(c: CanvasRenderingContext2D, game: Game) {
     if (off < -Math.PI) off += Math.PI * 2;
     const past = Math.abs(off) > SPAN;
     const nudge = past ? Math.round(Math.sin(game.stage.time * 7) * 0.7) : 0;
-    const x = Math.round(middle + Math.max(-1, Math.min(1, off / SPAN)) * (middle - 5)) - 2 + nudge * Math.sign(off);
+    const x =
+      Math.round(
+        middle + Math.max(-1, Math.min(1, off / SPAN)) * (middle - 5),
+      ) -
+      2 +
+      nudge * Math.sign(off);
     c.fillStyle = "#24110b";
     c.fillRect(x - 1, 3, 7, 11);
     c.fillStyle = "#6e3822";
@@ -113,7 +132,12 @@ export function Hud({ game }: { game: Game }) {
     let kind: Kind = "milk";
     const stop = game.stage.onStep((_, time) => {
       const { held, targets } = game.hunt;
-      const best = held ?? targets.reduce<(typeof targets)[number] | null>((a, b) => (b.grip > (a?.grip ?? 0) ? b : a), null);
+      const best =
+        held ??
+        targets.reduce<(typeof targets)[number] | null>(
+          (a, b) => (b.grip > (a?.grip ?? 0) ? b : a),
+          null,
+        );
       grip = best?.grip ?? 0;
       if (best) kind = best.kind;
       drawHand(pen, grip, !!held, kind);
@@ -127,7 +151,13 @@ export function Hud({ game }: { game: Game }) {
 
   return (
     <>
-      <canvas ref={strip} className="compass" width={WIDE} height={17} aria-hidden />
+      <canvas
+        ref={strip}
+        className="compass"
+        width={WIDE}
+        height={17}
+        aria-hidden
+      />
       <canvas ref={hand} className="hand" width={24} height={30} aria-hidden />
     </>
   );

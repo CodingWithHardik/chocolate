@@ -26,7 +26,10 @@ export class Look {
   private stops: (() => void)[] = [];
 
   constructor(private area: HTMLElement) {
-    const on = <K extends keyof WindowEventMap>(name: K, run: (event: WindowEventMap[K]) => void) => {
+    const on = <K extends keyof WindowEventMap>(
+      name: K,
+      run: (event: WindowEventMap[K]) => void,
+    ) => {
       window.addEventListener(name, run);
       this.stops.push(() => window.removeEventListener(name, run));
     };
@@ -43,7 +46,9 @@ export class Look {
     on("blur", () => this.keys.clear());
     const left = () => (this.resting = true);
     document.documentElement.addEventListener("pointerleave", left);
-    this.stops.push(() => document.documentElement.removeEventListener("pointerleave", left));
+    this.stops.push(() =>
+      document.documentElement.removeEventListener("pointerleave", left),
+    );
     const turned = (event: Event) => this.turned(event as SensorEvent);
     for (const name of ["deviceorientation", "deviceorientationabsolute"]) {
       window.addEventListener(name, turned);
@@ -53,7 +58,9 @@ export class Look {
 
   // iPhones only hand out motion after a tap, so this runs inside the start button.
   static async askForMotion() {
-    const events = window.DeviceOrientationEvent as unknown as { requestPermission?: () => Promise<string> } | undefined;
+    const events = window.DeviceOrientationEvent as unknown as
+      | { requestPermission?: () => Promise<string> }
+      | undefined;
     try {
       await events?.requestPermission?.();
     } catch {
@@ -69,10 +76,17 @@ export class Look {
   }
 
   private move(event: PointerEvent) {
+    if (event.pointerType === "mouse" && this.way === "drag")
+      this.way = "mouse";
     if (this.way === "mouse" && event.pointerType === "mouse") {
-      this.resting = event.target instanceof Element && event.target.closest("button, a") !== null;
+      this.resting =
+        event.target instanceof Element &&
+        event.target.closest("button, a") !== null;
       const { width, height } = this.area.getBoundingClientRect();
-      this.aim.set((event.clientX / width) * 2 - 1, 1 - (event.clientY / height) * 2);
+      this.aim.set(
+        (event.clientX / width) * 2 - 1,
+        1 - (event.clientY / height) * 2,
+      );
     } else if (this.way === "drag" && this.last) {
       this.yaw -= (event.clientX - this.last.x) * 0.0052;
       this.pitch += (event.clientY - this.last.y) * 0.0042;
@@ -81,24 +95,46 @@ export class Look {
   }
 
   private turned(event: SensorEvent) {
-    if (event.alpha === null || event.beta === null || event.gamma === null) return;
+    if (matchMedia("(pointer: fine)").matches) return; // A laptop that can feel motion still has a mouse.
+    if (event.alpha === null || event.beta === null || event.gamma === null)
+      return;
     const compass = event.webkitCompassHeading;
-    const absolute = event.type === "deviceorientationabsolute" || event.absolute;
+    const absolute =
+      event.type === "deviceorientationabsolute" || event.absolute;
     const screenTurn = (screen.orientation?.angle ?? 0) * RAD;
     const q = new THREE.Quaternion()
-      .setFromEuler(new THREE.Euler(event.beta * RAD, event.alpha * RAD, -event.gamma * RAD, "YXZ"))
+      .setFromEuler(
+        new THREE.Euler(
+          event.beta * RAD,
+          event.alpha * RAD,
+          -event.gamma * RAD,
+          "YXZ",
+        ),
+      )
       .multiply(UPRIGHT)
-      .multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -screenTurn));
+      .multiply(
+        new THREE.Quaternion().setFromAxisAngle(
+          new THREE.Vector3(0, 0, 1),
+          -screenTurn,
+        ),
+      );
     const ahead = FORWARD.clone().applyQuaternion(q);
     const yaw = Math.atan2(ahead.x, -ahead.z);
     // The iPhone's compass follows the top edge of the phone and flips once that points at the sky.
-    if (compass !== undefined && compass >= 0 && event.beta < 75 && Math.abs(event.gamma) < 60) this.north = -(event.alpha + compass) * RAD;
+    if (
+      compass !== undefined &&
+      compass >= 0 &&
+      event.beta < 75 &&
+      Math.abs(event.gamma) < 60
+    )
+      this.north = -(event.alpha + compass) * RAD;
     else if (absolute) this.north = 0;
     if (event.type === "deviceorientationabsolute") {
       this.heading = this.north === null ? null : yaw / RAD;
       return;
     }
-    if (this.north !== null && compass !== undefined) this.heading = (yaw - this.north) / RAD;
+    if (this.north !== null && compass !== undefined)
+      this.heading = (yaw - this.north) / RAD;
     if (this.start === null) this.start = yaw;
     this.way = "sensor";
     this.aim.set(0, 0);
@@ -109,22 +145,29 @@ export class Look {
 
   update(dt: number) {
     if (this.way === "sensor") {
-      const back = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), this.start ?? 0);
+      const back = new THREE.Quaternion().setFromAxisAngle(
+        new THREE.Vector3(0, 1, 0),
+        this.start ?? 0,
+      );
       this.rotation.slerp(back.multiply(this.sensor), 1 - Math.exp(-22 * dt));
       return;
     }
-    const held = (a: string, b: string) => Number(this.keys.has(a) || this.keys.has(b));
+    const held = (a: string, b: string) =>
+      Number(this.keys.has(a) || this.keys.has(b));
     let turn = held("ArrowRight", "d") - held("ArrowLeft", "a");
     let tilt = held("ArrowUp", "w") - held("ArrowDown", "s");
     if (this.way === "mouse" && !this.resting) {
-      const past = (value: number, free: number) => Math.sign(value) * Math.max(0, Math.abs(value) - free) / (1 - free);
+      const past = (value: number, free: number) =>
+        (Math.sign(value) * Math.max(0, Math.abs(value) - free)) / (1 - free);
       turn += past(this.aim.x, 0.3) * 1.5;
       tilt += past(this.aim.y, 0.55) * 0.9;
       this.pitch *= Math.exp(-dt * 0.35);
     }
     this.yaw += turn * dt * 1.5;
     this.pitch = THREE.MathUtils.clamp(this.pitch + tilt * dt, -0.62, 0.62);
-    this.rotation.setFromEuler(new THREE.Euler(this.pitch, -this.yaw, 0, "YXZ"));
+    this.rotation.setFromEuler(
+      new THREE.Euler(this.pitch, -this.yaw, 0, "YXZ"),
+    );
   }
 
   stop() {
