@@ -84,18 +84,26 @@ export class Hunt {
     return target;
   }
 
-  // One of each around the player. The first is just outside the picture, so there is something to find.
+  // One of each around the player. The first builds itself in plain sight, the others have to be found.
   fillRoom(lucky: boolean) {
     const side = Math.random() < 0.5 ? 1 : -1;
+    const { fov, aspect } = this.stage.camera;
+    const edge = Math.atan(Math.tan((fov * Math.PI) / 360) * aspect);
     this.add(
       lucky ? "dark" : "milk",
       rollFinish(lucky),
-      side * 0.75,
+      this.look.yaw + side * edge * 0.45,
       0.02,
       2.1,
     );
-    this.add("white", rollFinish(false), side * -1.35, 0.16, 2.6);
-    this.add("dark", rollFinish(false), side * 2.7, -0.06, 3);
+    this.add(
+      "white",
+      rollFinish(false),
+      this.look.yaw - side * 1.35,
+      0.16,
+      2.6,
+    );
+    this.add("dark", rollFinish(false), this.look.yaw + side * 2.7, -0.06, 3);
   }
 
   refill() {
@@ -113,8 +121,16 @@ export class Hunt {
     );
   }
 
+  get inSight() {
+    return this.targets.some((target) => {
+      const at = target.mesh.position.clone().project(this.stage.camera);
+      return at.z < 1 && Math.abs(at.x) < 0.95 && Math.abs(at.y) < 1;
+    });
+  }
+
   // Only the nearest card outside may be grabbed, and only when the player really is close.
   private reachable(target: Target) {
+    if (target.mesh.get("Form") < 1) return false; // Still building itself.
     return target.metres === null || target.metres <= REACH;
   }
 

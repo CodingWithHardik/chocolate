@@ -270,7 +270,9 @@ export class Game {
           ? "One more, then look up"
           : this.state.caught
             ? "More in here"
-            : way;
+            : this.hunt.inSight
+              ? "Put your hand on it"
+              : way;
     }
     if (hint !== this.state.hint) this.set({ hint });
   }
