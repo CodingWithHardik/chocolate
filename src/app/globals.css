@@ -1204,6 +1204,17 @@ h2 {
   }
 }
 
+/* ---------- small windows ---------- */
+@media (max-width: 1000px) and (min-aspect-ratio: 1 / 1) {
+  .home p {
+    max-width: 12em;
+  }
+
+  .home .row {
+    justify-content: flex-end;
+  }
+}
+
 /* ---------- phones, sideways ---------- */
 @media (max-height: 520px) and (min-aspect-ratio: 1 / 1) {
   .up-close h2 {
