@@ -1,0 +1,150 @@
+"use client";
+
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { store } from "@/game/box";
+import { type Card, cardName, unpackGift } from "@/game/cards";
+import { Game } from "@/game/game";
+import { BoxView } from "./BoxView";
+import { Button } from "./Button";
+import { Facts } from "./Facts";
+import { Gift } from "./Gift";
+import { Hud } from "./Hud";
+
+export function App({ login }: { login: boolean }) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const video = useRef<HTMLVideoElement>(null);
+  const [game, setGame] = useState<Game | null>(null);
+
+  useEffect(() => {
+    store.load();
+    const made = new Game(canvas.current!, video.current!);
+    const packed = location.hash.startsWith("#gift=") ? unpackGift(location.hash.slice(6)) : null;
+    made.load(packed && !store.now().opened.includes(packed.id) ? packed : null);
+    if (process.env.NODE_ENV === "development") Object.assign(window, { game: made, box: store });
+    setGame(made);
+    return () => made.stop();
+  }, []);
+
+  return (
+    <main>
+      <video ref={video} playsInline muted aria-hidden />
+      {game ? <Screens game={game} login={login} /> : <div className="wall" />}
+      <canvas ref={canvas} className="stage" aria-hidden />
+      <div className="frame" />
+    </main>
+  );
+}
+
+function Screens({ game, login }: { game: Game; login: boolean }) {
+  const state = useSyncExternalStore(game.listen, game.snapshot, game.snapshot);
+  const box = useSyncExternalStore(store.listen, store.now, store.empty);
+  const [gift, setGift] = useState<Card | null>(null);
+  const { screen, wall, card, busy } = state;
+
+  const giveAway = (given: Card) => {
+    store.remove(given.id);
+    setGift(given);
+  };
+  const leaveCard = () => (screen === "reveal" ? game.keep() : game.closeCard());
+
+  return (
+    <>
+      {wall !== "open" && (
+        <div className={`wall ${wall}`}>
+          <div className="half top"><i /></div>
+          <div className="half bottom"><i /></div>
+        </div>
+      )}
+
+      {screen === "home" && (
+        <>
+          <h1 className={`title ${state.flavour}`}>
+            <span>Wild</span> <span>Chocolate</span>
+          </h1>
+          <div className={`home ${busy ? "away" : ""}`}>
+            <p>Chocolate cards are loose in this room. Find one, grab it before it runs, then keep it or eat it.</p>
+            <div className="row">
+              <Button tint="milk" disabled={!state.ready} onClick={() => game.start(false)}>Go hunting</Button>
+              <Button small disabled={!state.ready} onClick={() => game.start(true)}>Hunt outside</Button>
+              <Button small disabled={!state.ready} onClick={() => game.openBox()}>My box{box.cards.length ? ` (${box.cards.length})` : ""}</Button>
+            </div>
+          </div>
+        </>
+      )}
+
+      {screen === "hunt" && wall === "open" && (
+        <div className="hunt">
+          <Hud game={game} />
+          <p className="hint" aria-live="polite">{state.hint}</p>
+          <div className="corner left">
+            <Button small onClick={() => game.goHome()}>Leave</Button>
+          </div>
+          <div className="corner right">
+            <Button small onClick={() => (state.camera ? game.closeCamera() : game.openCamera())}>{state.camera ? "Shop" : "Camera"}</Button>
+            <Button small onClick={() => game.takePhoto()}>Photo</Button>
+            <Button small tint="dark" onClick={() => game.openBox()}>Box {box.cards.length}</Button>
+          </div>
+        </div>
+      )}
+
+      {(screen === "reveal" || screen === "card") && card && !busy && (
+        <div className={`up-close ${card.kind}`}>
+          {state.gone ? (
+            <>
+              <h2>Gone.</h2>
+              <p className="aside">You ate the {cardName(card)}. There was only one No. like it.</p>
+              <div className="row">
+                <Button onClick={leaveCard}>{screen === "reveal" ? "Find more" : "Back to the box"}</Button>
+              </div>
+            </>
+          ) : state.eating ? (
+            <>
+              <h2>Go on, bite</h2>
+              <p className="aside">Tap the card. There is no way back.</p>
+            </>
+          ) : (
+            <>
+              <h2>{cardName(card)}</h2>
+              <Facts card={card} />
+              <div className="row">
+                <Button onClick={leaveCard}>{screen === "reveal" ? "Keep it" : "Back"}</Button>
+                <Button small onClick={() => game.startEating()}>Eat it</Button>
+                <Button small onClick={() => giveAway(card)}>Give it away</Button>
+              </div>
+            </>
+          )}
+        </div>
+      )}
+
+      {screen === "gift" && !busy && (
+        <div className="hunt">
+          <h2 className="gift-title">Someone sent you chocolate</h2>
+          <p className="hint">Tap it to unwrap</p>
+        </div>
+      )}
+
+      {screen === "box" && <BoxView game={game} login={login} />}
+
+      {gift && (
+        <Gift
+          card={gift}
+          onDone={() => { setGift(null); leaveCard(); }}
+          onUndo={() => { store.add(gift); setGift(null); }}
+        />
+      )}
+
+      {state.photo && (
+        <div className="sheet" role="dialog" aria-label="Your photo">
+          <div className="paper photo">
+            {/* biome-ignore lint/performance/noImgElement: a local photo */}
+            <img src={state.photo} alt="Your hunt" />
+            <div className="row">
+              <a className="button milk" href={state.photo} download="wild-chocolate.png">Save</a>
+              <Button small onClick={() => game.dropPhoto()}>Close</Button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}

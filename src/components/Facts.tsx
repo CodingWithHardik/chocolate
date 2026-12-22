@@ -1,0 +1,39 @@
+import { type Card, cardName, serial } from "@/game/cards";
+
+// The back of a chocolate wrapper: the numbers of this one card.
+export function Facts({ card }: { card: Card }) {
+  const found = new Date(card.at);
+  const rows: [string, number][] = [["Snap", card.snap], ["Melt", card.melt], ["Wildness", card.wild]];
+  return (
+    <dl className="facts">
+      <div className="facts-title">Chocolate Facts</div>
+      <div className="facts-line">
+        <dt>1 card in this wrapper</dt>
+        <dd>No. {serial(card)}</dd>
+      </div>
+      <div className="facts-main">
+        <dt>Cocoa</dt>
+        <dd>{card.cocoa}%</dd>
+      </div>
+      {rows.map(([name, value]) => (
+        <div className="facts-row" key={name}>
+          <dt>{name}</dt>
+          <dd>
+            <span style={{ width: `${value}%` }} />
+            <b>{value}%</b>
+          </dd>
+        </div>
+      ))}
+      <p>
+        Found in {card.place.replace("outside", "the open")}, {found.toLocaleDateString("en-GB", { day: "numeric", month: "short" })}, {found.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}. {FINISH_NOTE[card.finish]}
+      </p>
+      <span className="sr-only">{cardName(card)}</span>
+    </dl>
+  );
+}
+
+const FINISH_NOTE = {
+  plain: "May contain traces of the room.",
+  foil: "Foil wrapped. Tilt it to see the colours.",
+  gold: "Gold leaf. Do not eat. You will anyway.",
+};

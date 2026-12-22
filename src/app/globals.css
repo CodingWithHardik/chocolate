@@ -1,26 +1,660 @@
 @import "tailwindcss";
 
+/* Everything here is measured in --u: one pixel of the card art. All colours come from the cards. */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --u: 4px;
+  --ink: #24110b;
+  --wood: #663931;
+  --line: #b88356;
+  --cream: #f5ead6;
+  --milk: #c93b3b;
+  --milk-shade: #8a2222;
+  --white: #5a9bd4;
+  --white-shade: #366b9c;
+  --dark: #e6b84c;
+  --dark-shade: #9e7322;
+  --wood-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='96' viewBox='0 0 150 96' shape-rendering='crispEdges'%3E%3Cpath fill='%23663931' d='M0 0h150v96H0z'/%3E%3Cpath fill='%23573328' d='M8 6h34v1h-34z'/%3E%3Cpath fill='%237a4b3b' d='M14 7h26v1h-26z'/%3E%3Cpath fill='%23573328' d='M70 14h26v1h-26z'/%3E%3Cpath fill='%237a4b3b' d='M79 15h18v1h-18z'/%3E%3Cpath fill='%23573328' d='M112 3h30v1h-30z'/%3E%3Cpath fill='%237a4b3b' d='M105 4h22v1h-22z'/%3E%3Cpath fill='%23573328' d='M30 26h22v1h-22z'/%3E%3Cpath fill='%237a4b3b' d='M36 27h14v1h-14z'/%3E%3Cpath fill='%23573328' d='M90 34h38v1h-38z'/%3E%3Cpath fill='%237a4b3b' d='M99 35h30v1h-30z'/%3E%3Cpath fill='%23573328' d='M4 44h30v1h-30z'/%3E%3Cpath fill='%237a4b3b' d='M13 45h22v1h-22z'/%3E%3Cpath fill='%23573328' d='M58 52h24v1h-24z'/%3E%3Cpath fill='%237a4b3b' d='M64 53h16v1h-16z'/%3E%3Cpath fill='%23573328' d='M118 58h26v1h-26z'/%3E%3Cpath fill='%237a4b3b' d='M111 59h18v1h-18z'/%3E%3Cpath fill='%23573328' d='M20 70h36v1h-36z'/%3E%3Cpath fill='%237a4b3b' d='M26 71h28v1h-28z'/%3E%3Cpath fill='%23573328' d='M82 76h30v1h-30z'/%3E%3Cpath fill='%237a4b3b' d='M88 77h22v1h-22z'/%3E%3Cpath fill='%23573328' d='M130 84h18v1h-18z'/%3E%3Cpath fill='%237a4b3b' d='M136 85h10v1h-10z'/%3E%3Cpath fill='%23573328' d='M44 88h20v1h-20z'/%3E%3Cpath fill='%237a4b3b' d='M37 89h12v1h-12z'/%3E%3C/svg%3E");
+  --notch: polygon(0 var(--u), var(--u) var(--u), var(--u) 0, calc(100% - var(--u)) 0, calc(100% - var(--u)) var(--u), 100% var(--u), 100% calc(100% - var(--u)), calc(100% - var(--u)) calc(100% - var(--u)), calc(100% - var(--u)) 100%, var(--u) 100%, var(--u) calc(100% - var(--u)), 0 calc(100% - var(--u)));
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
+@media (max-width: 640px), (max-height: 520px) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --u: 3px;
   }
 }
 
+html,
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: var(--ink);
+  color: var(--cream);
+  font-family: var(--font-text), "Franklin Gothic Medium", Arial, sans-serif;
+  font-size: 17px;
+  line-height: 1.35;
+  -webkit-tap-highlight-color: transparent;
+}
+
+main {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+main > * {
+  position: absolute;
+}
+
+h1,
+h2 {
+  font-family: var(--font-pixel), monospace;
+  font-weight: 400;
+  text-transform: uppercase;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--u) * 3);
+}
+
+/* ---------- layers: camera, wall, title, cubes, buttons, card frame ---------- */
+main > video {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.stage {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 2;
+  touch-action: none;
+}
+
+.frame {
+  inset: 0;
+  z-index: 9;
+  pointer-events: none;
+  border: calc(var(--u) * 7) solid transparent;
+  border-image: url("/milk%20chocolate.png") 7 / calc(var(--u) * 7);
+  image-rendering: pixelated;
+}
+
+.wall {
+  inset: 0;
+  z-index: 0;
+  background: var(--wood-grain) center / calc(var(--u) * 150);
+}
+
+.wall .half {
+  display: none;
+}
+
+.wall.tearing {
+  z-index: 4;
+  background: none;
+}
+
+.wall.tearing .half {
+  display: block;
+  position: absolute;
+  inset: 0;
+  background: #e6e6e6;
+}
+
+.half i {
+  position: absolute;
+  inset: 0;
+  background: var(--wood-grain) center / calc(var(--u) * 150);
+}
+
+.half.top {
+  clip-path: polygon(0% 0%, 0% calc(50vh + -2 * var(--u)), 1.8% calc(50vh + -2 * var(--u)), 1.8% calc(50vh + -4 * var(--u)), 4.2% calc(50vh + -4 * var(--u)), 4.2% calc(50vh + -8 * var(--u)), 5.4% calc(50vh + -8 * var(--u)), 5.4% calc(50vh + -9 * var(--u)), 8.4% calc(50vh + -9 * var(--u)), 8.4% calc(50vh + -9 * var(--u)), 11.4% calc(50vh + -9 * var(--u)), 11.4% calc(50vh + -7 * var(--u)), 13.2% calc(50vh + -7 * var(--u)), 13.2% calc(50vh + -3 * var(--u)), 14.4% calc(50vh + -3 * var(--u)), 14.4% calc(50vh + -5 * var(--u)), 15.6% calc(50vh + -5 * var(--u)), 15.6% calc(50vh + -2 * var(--u)), 16.8% calc(50vh + -2 * var(--u)), 16.8% calc(50vh + 1 * var(--u)), 19.8% calc(50vh + 1 * var(--u)), 19.8% calc(50vh + 5 * var(--u)), 22.2% calc(50vh + 5 * var(--u)), 22.2% calc(50vh + 7 * var(--u)), 23.4% calc(50vh + 7 * var(--u)), 23.4% calc(50vh + 9 * var(--u)), 25.2% calc(50vh + 9 * var(--u)), 25.2% calc(50vh + 7 * var(--u)), 27.6% calc(50vh + 7 * var(--u)), 27.6% calc(50vh + 4 * var(--u)), 30% calc(50vh + 4 * var(--u)), 30% calc(50vh + 8 * var(--u)), 31.8% calc(50vh + 8 * var(--u)), 31.8% calc(50vh + 5 * var(--u)), 33% calc(50vh + 5 * var(--u)), 33% calc(50vh + 1 * var(--u)), 35.4% calc(50vh + 1 * var(--u)), 35.4% calc(50vh + 3 * var(--u)), 37.2% calc(50vh + 3 * var(--u)), 37.2% calc(50vh + 0 * var(--u)), 38.4% calc(50vh + 0 * var(--u)), 38.4% calc(50vh + 4 * var(--u)), 40.8% calc(50vh + 4 * var(--u)), 40.8% calc(50vh + 8 * var(--u)), 43.2% calc(50vh + 8 * var(--u)), 43.2% calc(50vh + 9 * var(--u)), 45% calc(50vh + 9 * var(--u)), 45% calc(50vh + 7 * var(--u)), 46.8% calc(50vh + 7 * var(--u)), 46.8% calc(50vh + 4 * var(--u)), 49.2% calc(50vh + 4 * var(--u)), 49.2% calc(50vh + 2 * var(--u)), 51.6% calc(50vh + 2 * var(--u)), 51.6% calc(50vh + 4 * var(--u)), 54% calc(50vh + 4 * var(--u)), 54% calc(50vh + 8 * var(--u)), 55.2% calc(50vh + 8 * var(--u)), 55.2% calc(50vh + 9 * var(--u)), 57.6% calc(50vh + 9 * var(--u)), 57.6% calc(50vh + 7 * var(--u)), 60.6% calc(50vh + 7 * var(--u)), 60.6% calc(50vh + 9 * var(--u)), 62.4% calc(50vh + 9 * var(--u)), 62.4% calc(50vh + 9 * var(--u)), 64.2% calc(50vh + 9 * var(--u)), 64.2% calc(50vh + 6 * var(--u)), 66% calc(50vh + 6 * var(--u)), 66% calc(50vh + 4 * var(--u)), 69% calc(50vh + 4 * var(--u)), 69% calc(50vh + 0 * var(--u)), 71.4% calc(50vh + 0 * var(--u)), 71.4% calc(50vh + -4 * var(--u)), 72.6% calc(50vh + -4 * var(--u)), 72.6% calc(50vh + 0 * var(--u)), 75% calc(50vh + 0 * var(--u)), 75% calc(50vh + -3 * var(--u)), 76.2% calc(50vh + -3 * var(--u)), 76.2% calc(50vh + -5 * var(--u)), 78.6% calc(50vh + -5 * var(--u)), 78.6% calc(50vh + -2 * var(--u)), 81% calc(50vh + -2 * var(--u)), 81% calc(50vh + 1 * var(--u)), 82.8% calc(50vh + 1 * var(--u)), 82.8% calc(50vh + -2 * var(--u)), 85.8% calc(50vh + -2 * var(--u)), 85.8% calc(50vh + -6 * var(--u)), 88.8% calc(50vh + -6 * var(--u)), 88.8% calc(50vh + -8 * var(--u)), 91.2% calc(50vh + -8 * var(--u)), 91.2% calc(50vh + -9 * var(--u)), 94.2% calc(50vh + -9 * var(--u)), 94.2% calc(50vh + -9 * var(--u)), 97.2% calc(50vh + -9 * var(--u)), 97.2% calc(50vh + -7 * var(--u)), 99% calc(50vh + -7 * var(--u)), 99% calc(50vh + -9 * var(--u)), 100% calc(50vh + -9 * var(--u)), 100% 0%);
+  animation: tear-up 0.62s cubic-bezier(0.6, 0, 0.9, 0.5) forwards;
+}
+
+.half.top i {
+  clip-path: polygon(0% 0%, 0% calc(50vh + -4 * var(--u)), 1.8% calc(50vh + -4 * var(--u)), 1.8% calc(50vh + -6 * var(--u)), 4.2% calc(50vh + -6 * var(--u)), 4.2% calc(50vh + -10 * var(--u)), 5.4% calc(50vh + -10 * var(--u)), 5.4% calc(50vh + -11 * var(--u)), 8.4% calc(50vh + -11 * var(--u)), 8.4% calc(50vh + -11 * var(--u)), 11.4% calc(50vh + -11 * var(--u)), 11.4% calc(50vh + -9 * var(--u)), 13.2% calc(50vh + -9 * var(--u)), 13.2% calc(50vh + -5 * var(--u)), 14.4% calc(50vh + -5 * var(--u)), 14.4% calc(50vh + -7 * var(--u)), 15.6% calc(50vh + -7 * var(--u)), 15.6% calc(50vh + -4 * var(--u)), 16.8% calc(50vh + -4 * var(--u)), 16.8% calc(50vh + -1 * var(--u)), 19.8% calc(50vh + -1 * var(--u)), 19.8% calc(50vh + 3 * var(--u)), 22.2% calc(50vh + 3 * var(--u)), 22.2% calc(50vh + 5 * var(--u)), 23.4% calc(50vh + 5 * var(--u)), 23.4% calc(50vh + 7 * var(--u)), 25.2% calc(50vh + 7 * var(--u)), 25.2% calc(50vh + 5 * var(--u)), 27.6% calc(50vh + 5 * var(--u)), 27.6% calc(50vh + 2 * var(--u)), 30% calc(50vh + 2 * var(--u)), 30% calc(50vh + 6 * var(--u)), 31.8% calc(50vh + 6 * var(--u)), 31.8% calc(50vh + 3 * var(--u)), 33% calc(50vh + 3 * var(--u)), 33% calc(50vh + -1 * var(--u)), 35.4% calc(50vh + -1 * var(--u)), 35.4% calc(50vh + 1 * var(--u)), 37.2% calc(50vh + 1 * var(--u)), 37.2% calc(50vh + -2 * var(--u)), 38.4% calc(50vh + -2 * var(--u)), 38.4% calc(50vh + 2 * var(--u)), 40.8% calc(50vh + 2 * var(--u)), 40.8% calc(50vh + 6 * var(--u)), 43.2% calc(50vh + 6 * var(--u)), 43.2% calc(50vh + 7 * var(--u)), 45% calc(50vh + 7 * var(--u)), 45% calc(50vh + 5 * var(--u)), 46.8% calc(50vh + 5 * var(--u)), 46.8% calc(50vh + 2 * var(--u)), 49.2% calc(50vh + 2 * var(--u)), 49.2% calc(50vh + 0 * var(--u)), 51.6% calc(50vh + 0 * var(--u)), 51.6% calc(50vh + 2 * var(--u)), 54% calc(50vh + 2 * var(--u)), 54% calc(50vh + 6 * var(--u)), 55.2% calc(50vh + 6 * var(--u)), 55.2% calc(50vh + 7 * var(--u)), 57.6% calc(50vh + 7 * var(--u)), 57.6% calc(50vh + 5 * var(--u)), 60.6% calc(50vh + 5 * var(--u)), 60.6% calc(50vh + 7 * var(--u)), 62.4% calc(50vh + 7 * var(--u)), 62.4% calc(50vh + 7 * var(--u)), 64.2% calc(50vh + 7 * var(--u)), 64.2% calc(50vh + 4 * var(--u)), 66% calc(50vh + 4 * var(--u)), 66% calc(50vh + 2 * var(--u)), 69% calc(50vh + 2 * var(--u)), 69% calc(50vh + -2 * var(--u)), 71.4% calc(50vh + -2 * var(--u)), 71.4% calc(50vh + -6 * var(--u)), 72.6% calc(50vh + -6 * var(--u)), 72.6% calc(50vh + -2 * var(--u)), 75% calc(50vh + -2 * var(--u)), 75% calc(50vh + -5 * var(--u)), 76.2% calc(50vh + -5 * var(--u)), 76.2% calc(50vh + -7 * var(--u)), 78.6% calc(50vh + -7 * var(--u)), 78.6% calc(50vh + -4 * var(--u)), 81% calc(50vh + -4 * var(--u)), 81% calc(50vh + -1 * var(--u)), 82.8% calc(50vh + -1 * var(--u)), 82.8% calc(50vh + -4 * var(--u)), 85.8% calc(50vh + -4 * var(--u)), 85.8% calc(50vh + -8 * var(--u)), 88.8% calc(50vh + -8 * var(--u)), 88.8% calc(50vh + -10 * var(--u)), 91.2% calc(50vh + -10 * var(--u)), 91.2% calc(50vh + -11 * var(--u)), 94.2% calc(50vh + -11 * var(--u)), 94.2% calc(50vh + -11 * var(--u)), 97.2% calc(50vh + -11 * var(--u)), 97.2% calc(50vh + -9 * var(--u)), 99% calc(50vh + -9 * var(--u)), 99% calc(50vh + -11 * var(--u)), 100% calc(50vh + -11 * var(--u)), 100% 0%);
+}
+
+.half.bottom {
+  clip-path: polygon(0% 100%, 0% calc(50vh + -2 * var(--u)), 1.8% calc(50vh + -2 * var(--u)), 1.8% calc(50vh + -4 * var(--u)), 4.2% calc(50vh + -4 * var(--u)), 4.2% calc(50vh + -8 * var(--u)), 5.4% calc(50vh + -8 * var(--u)), 5.4% calc(50vh + -9 * var(--u)), 8.4% calc(50vh + -9 * var(--u)), 8.4% calc(50vh + -9 * var(--u)), 11.4% calc(50vh + -9 * var(--u)), 11.4% calc(50vh + -7 * var(--u)), 13.2% calc(50vh + -7 * var(--u)), 13.2% calc(50vh + -3 * var(--u)), 14.4% calc(50vh + -3 * var(--u)), 14.4% calc(50vh + -5 * var(--u)), 15.6% calc(50vh + -5 * var(--u)), 15.6% calc(50vh + -2 * var(--u)), 16.8% calc(50vh + -2 * var(--u)), 16.8% calc(50vh + 1 * var(--u)), 19.8% calc(50vh + 1 * var(--u)), 19.8% calc(50vh + 5 * var(--u)), 22.2% calc(50vh + 5 * var(--u)), 22.2% calc(50vh + 7 * var(--u)), 23.4% calc(50vh + 7 * var(--u)), 23.4% calc(50vh + 9 * var(--u)), 25.2% calc(50vh + 9 * var(--u)), 25.2% calc(50vh + 7 * var(--u)), 27.6% calc(50vh + 7 * var(--u)), 27.6% calc(50vh + 4 * var(--u)), 30% calc(50vh + 4 * var(--u)), 30% calc(50vh + 8 * var(--u)), 31.8% calc(50vh + 8 * var(--u)), 31.8% calc(50vh + 5 * var(--u)), 33% calc(50vh + 5 * var(--u)), 33% calc(50vh + 1 * var(--u)), 35.4% calc(50vh + 1 * var(--u)), 35.4% calc(50vh + 3 * var(--u)), 37.2% calc(50vh + 3 * var(--u)), 37.2% calc(50vh + 0 * var(--u)), 38.4% calc(50vh + 0 * var(--u)), 38.4% calc(50vh + 4 * var(--u)), 40.8% calc(50vh + 4 * var(--u)), 40.8% calc(50vh + 8 * var(--u)), 43.2% calc(50vh + 8 * var(--u)), 43.2% calc(50vh + 9 * var(--u)), 45% calc(50vh + 9 * var(--u)), 45% calc(50vh + 7 * var(--u)), 46.8% calc(50vh + 7 * var(--u)), 46.8% calc(50vh + 4 * var(--u)), 49.2% calc(50vh + 4 * var(--u)), 49.2% calc(50vh + 2 * var(--u)), 51.6% calc(50vh + 2 * var(--u)), 51.6% calc(50vh + 4 * var(--u)), 54% calc(50vh + 4 * var(--u)), 54% calc(50vh + 8 * var(--u)), 55.2% calc(50vh + 8 * var(--u)), 55.2% calc(50vh + 9 * var(--u)), 57.6% calc(50vh + 9 * var(--u)), 57.6% calc(50vh + 7 * var(--u)), 60.6% calc(50vh + 7 * var(--u)), 60.6% calc(50vh + 9 * var(--u)), 62.4% calc(50vh + 9 * var(--u)), 62.4% calc(50vh + 9 * var(--u)), 64.2% calc(50vh + 9 * var(--u)), 64.2% calc(50vh + 6 * var(--u)), 66% calc(50vh + 6 * var(--u)), 66% calc(50vh + 4 * var(--u)), 69% calc(50vh + 4 * var(--u)), 69% calc(50vh + 0 * var(--u)), 71.4% calc(50vh + 0 * var(--u)), 71.4% calc(50vh + -4 * var(--u)), 72.6% calc(50vh + -4 * var(--u)), 72.6% calc(50vh + 0 * var(--u)), 75% calc(50vh + 0 * var(--u)), 75% calc(50vh + -3 * var(--u)), 76.2% calc(50vh + -3 * var(--u)), 76.2% calc(50vh + -5 * var(--u)), 78.6% calc(50vh + -5 * var(--u)), 78.6% calc(50vh + -2 * var(--u)), 81% calc(50vh + -2 * var(--u)), 81% calc(50vh + 1 * var(--u)), 82.8% calc(50vh + 1 * var(--u)), 82.8% calc(50vh + -2 * var(--u)), 85.8% calc(50vh + -2 * var(--u)), 85.8% calc(50vh + -6 * var(--u)), 88.8% calc(50vh + -6 * var(--u)), 88.8% calc(50vh + -8 * var(--u)), 91.2% calc(50vh + -8 * var(--u)), 91.2% calc(50vh + -9 * var(--u)), 94.2% calc(50vh + -9 * var(--u)), 94.2% calc(50vh + -9 * var(--u)), 97.2% calc(50vh + -9 * var(--u)), 97.2% calc(50vh + -7 * var(--u)), 99% calc(50vh + -7 * var(--u)), 99% calc(50vh + -9 * var(--u)), 100% calc(50vh + -9 * var(--u)), 100% 100%);
+  animation: tear-down 0.62s cubic-bezier(0.6, 0, 0.9, 0.5) forwards;
+}
+
+.half.bottom i {
+  clip-path: polygon(0% 100%, 0% calc(50vh + 0 * var(--u)), 1.8% calc(50vh + 0 * var(--u)), 1.8% calc(50vh + -2 * var(--u)), 4.2% calc(50vh + -2 * var(--u)), 4.2% calc(50vh + -6 * var(--u)), 5.4% calc(50vh + -6 * var(--u)), 5.4% calc(50vh + -7 * var(--u)), 8.4% calc(50vh + -7 * var(--u)), 8.4% calc(50vh + -7 * var(--u)), 11.4% calc(50vh + -7 * var(--u)), 11.4% calc(50vh + -5 * var(--u)), 13.2% calc(50vh + -5 * var(--u)), 13.2% calc(50vh + -1 * var(--u)), 14.4% calc(50vh + -1 * var(--u)), 14.4% calc(50vh + -3 * var(--u)), 15.6% calc(50vh + -3 * var(--u)), 15.6% calc(50vh + 0 * var(--u)), 16.8% calc(50vh + 0 * var(--u)), 16.8% calc(50vh + 3 * var(--u)), 19.8% calc(50vh + 3 * var(--u)), 19.8% calc(50vh + 7 * var(--u)), 22.2% calc(50vh + 7 * var(--u)), 22.2% calc(50vh + 9 * var(--u)), 23.4% calc(50vh + 9 * var(--u)), 23.4% calc(50vh + 11 * var(--u)), 25.2% calc(50vh + 11 * var(--u)), 25.2% calc(50vh + 9 * var(--u)), 27.6% calc(50vh + 9 * var(--u)), 27.6% calc(50vh + 6 * var(--u)), 30% calc(50vh + 6 * var(--u)), 30% calc(50vh + 10 * var(--u)), 31.8% calc(50vh + 10 * var(--u)), 31.8% calc(50vh + 7 * var(--u)), 33% calc(50vh + 7 * var(--u)), 33% calc(50vh + 3 * var(--u)), 35.4% calc(50vh + 3 * var(--u)), 35.4% calc(50vh + 5 * var(--u)), 37.2% calc(50vh + 5 * var(--u)), 37.2% calc(50vh + 2 * var(--u)), 38.4% calc(50vh + 2 * var(--u)), 38.4% calc(50vh + 6 * var(--u)), 40.8% calc(50vh + 6 * var(--u)), 40.8% calc(50vh + 10 * var(--u)), 43.2% calc(50vh + 10 * var(--u)), 43.2% calc(50vh + 11 * var(--u)), 45% calc(50vh + 11 * var(--u)), 45% calc(50vh + 9 * var(--u)), 46.8% calc(50vh + 9 * var(--u)), 46.8% calc(50vh + 6 * var(--u)), 49.2% calc(50vh + 6 * var(--u)), 49.2% calc(50vh + 4 * var(--u)), 51.6% calc(50vh + 4 * var(--u)), 51.6% calc(50vh + 6 * var(--u)), 54% calc(50vh + 6 * var(--u)), 54% calc(50vh + 10 * var(--u)), 55.2% calc(50vh + 10 * var(--u)), 55.2% calc(50vh + 11 * var(--u)), 57.6% calc(50vh + 11 * var(--u)), 57.6% calc(50vh + 9 * var(--u)), 60.6% calc(50vh + 9 * var(--u)), 60.6% calc(50vh + 11 * var(--u)), 62.4% calc(50vh + 11 * var(--u)), 62.4% calc(50vh + 11 * var(--u)), 64.2% calc(50vh + 11 * var(--u)), 64.2% calc(50vh + 8 * var(--u)), 66% calc(50vh + 8 * var(--u)), 66% calc(50vh + 6 * var(--u)), 69% calc(50vh + 6 * var(--u)), 69% calc(50vh + 2 * var(--u)), 71.4% calc(50vh + 2 * var(--u)), 71.4% calc(50vh + -2 * var(--u)), 72.6% calc(50vh + -2 * var(--u)), 72.6% calc(50vh + 2 * var(--u)), 75% calc(50vh + 2 * var(--u)), 75% calc(50vh + -1 * var(--u)), 76.2% calc(50vh + -1 * var(--u)), 76.2% calc(50vh + -3 * var(--u)), 78.6% calc(50vh + -3 * var(--u)), 78.6% calc(50vh + 0 * var(--u)), 81% calc(50vh + 0 * var(--u)), 81% calc(50vh + 3 * var(--u)), 82.8% calc(50vh + 3 * var(--u)), 82.8% calc(50vh + 0 * var(--u)), 85.8% calc(50vh + 0 * var(--u)), 85.8% calc(50vh + -4 * var(--u)), 88.8% calc(50vh + -4 * var(--u)), 88.8% calc(50vh + -6 * var(--u)), 91.2% calc(50vh + -6 * var(--u)), 91.2% calc(50vh + -7 * var(--u)), 94.2% calc(50vh + -7 * var(--u)), 94.2% calc(50vh + -7 * var(--u)), 97.2% calc(50vh + -7 * var(--u)), 97.2% calc(50vh + -5 * var(--u)), 99% calc(50vh + -5 * var(--u)), 99% calc(50vh + -7 * var(--u)), 100% calc(50vh + -7 * var(--u)), 100% 100%);
+}
+
+@keyframes tear-up {
+  18% {
+    transform: translateY(-2%) rotate(-0.4deg);
+  }
+  to {
+    transform: translateY(-62%) rotate(-3deg);
+  }
+}
+
+@keyframes tear-down {
+  18% {
+    transform: translateY(2%) rotate(0.3deg);
+  }
+  to {
+    transform: translateY(62%) rotate(2deg);
+  }
+}
+
+/* ---------- buttons are little wrappers ---------- */
+.button {
+  --face: var(--cream);
+  --side: #c9ae86;
+  --text: var(--ink);
+  padding: calc(var(--u) * 1.5) calc(var(--u) * 6) calc(var(--u) * 3);
+  background: var(--face);
+  box-shadow: inset 0 calc(var(--u) * -1.5) 0 var(--side);
+  color: var(--text);
+  clip-path: var(--notch);
+  font-family: var(--font-pixel), monospace;
+  font-size: calc(var(--u) * 11);
+  line-height: 0.82;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.button.small {
+  padding: calc(var(--u) * 1.25) calc(var(--u) * 4) calc(var(--u) * 2.5);
+  font-size: calc(var(--u) * 8);
+}
+
+.button.milk {
+  --face: var(--milk);
+  --side: var(--milk-shade);
+  --text: #fffdf7;
+}
+
+.button.white {
+  --face: var(--white);
+  --side: var(--white-shade);
+  --text: #0f1c2b;
+}
+
+.button.dark {
+  --face: var(--dark);
+  --side: var(--dark-shade);
+}
+
+.button:hover {
+  filter: brightness(1.08);
+}
+
+.button:active {
+  box-shadow: inset 0 calc(var(--u) * 0.5) 0 var(--side);
+  padding-top: calc(var(--u) * 2.5);
+  padding-bottom: calc(var(--u) * 2);
+}
+
+.button.small:active {
+  padding-top: calc(var(--u) * 2.25);
+  padding-bottom: calc(var(--u) * 1.5);
+}
+
+.button:disabled {
+  opacity: 0.5;
+}
+
+:focus-visible {
+  outline: calc(var(--u) * 0.75) solid var(--cream);
+  outline-offset: calc(var(--u) * -1.5);
+}
+
+/* ---------- front page ---------- */
+.title {
+  inset: calc(var(--u) * 11) 0 auto;
+  z-index: 1;
+  text-align: center;
+  color: var(--cream);
+  font-size: 24.6vw;
+  line-height: 0.62;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.home {
+  inset: auto calc(var(--u) * 12) calc(var(--u) * 12);
+  z-index: 5;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: calc(var(--u) * 8);
+  pointer-events: none;
+}
+
+.home p {
+  max-width: 21em;
+}
+
+.home.away,
+.home.away + * {
+  visibility: hidden;
+}
+
+/* ---------- the hunt ---------- */
+.hunt {
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+
+.compass {
+  position: absolute;
+  top: calc(var(--u) * 9);
+  left: 50%;
+  width: calc(var(--u) * 97);
+  height: calc(var(--u) * 17);
+  transform: translateX(-50%);
+  image-rendering: pixelated;
+}
+
+.hand {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc(var(--u) * 24);
+  height: calc(var(--u) * 30);
+  image-rendering: pixelated;
+}
+
+.hint {
+  position: absolute;
+  bottom: calc(var(--u) * 24);
+  left: 50%;
+  padding: calc(var(--u) * 1) calc(var(--u) * 4) calc(var(--u) * 1.5);
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - var(--u) * 20);
+  background: var(--ink);
+  clip-path: var(--notch);
+  color: #fffdf7;
+  font-weight: 600;
+  text-align: center;
+}
+
+.hint:empty {
+  display: none;
+}
+
+.corner {
+  position: absolute;
+  bottom: calc(var(--u) * 9);
+  display: flex;
+  gap: calc(var(--u) * 2);
+}
+
+.corner.left {
+  left: calc(var(--u) * 9);
+}
+
+.corner.right {
+  right: calc(var(--u) * 9);
+}
+
+/* ---------- one card ---------- */
+.up-close {
+  top: 50%;
+  left: 54%;
+  z-index: 5;
+  width: min(40%, 440px);
+  transform: translateY(-50%);
+  color: var(--ink);
+  pointer-events: none;
+}
+
+.up-close.milk {
+  color: #fffdf7;
+}
+
+.up-close h2 {
+  margin-bottom: calc(var(--u) * 3);
+  font-size: calc(var(--u) * 21);
+  line-height: 0.62;
+}
+
+.up-close .aside {
+  margin-bottom: calc(var(--u) * 5);
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.facts {
+  margin-bottom: calc(var(--u) * 4);
+  padding: 10px 12px 12px;
+  border: 2px solid #000;
+  background: #fffdf7;
+  color: #000;
+  font-size: 15px;
+  line-height: 1.3;
+}
+
+.facts > div {
+  display: flex;
+  justify-content: space-between;
+}
+
+.facts-title {
+  border-bottom: 1px solid #000;
+  font-size: 34px;
+  font-weight: 900;
+  letter-spacing: -0.035em;
+  line-height: 1.05;
+}
+
+.facts .facts-line {
+  padding: 3px 0;
+  border-bottom: 12px solid #000;
+}
+
+.facts .facts-main {
+  align-items: baseline;
+  border-bottom: 5px solid #000;
+  font-size: 34px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+.facts .facts-row {
+  align-items: center;
+  padding: 3px 0;
+  border-bottom: 1px solid #000;
+  font-weight: 700;
+}
+
+.facts-row dd {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  width: 58%;
+}
+
+.facts-row dd span {
+  height: 8px;
+  background: #000;
+}
+
+.facts-row dd b {
+  width: 2.6em;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.facts p {
+  margin-top: 6px;
+  font-size: 13px;
+}
+
+.gift-title {
+  position: absolute;
+  inset: calc(var(--u) * 14) 0 auto;
+  color: var(--ink);
+  font-size: calc(var(--u) * 18);
+  line-height: 0.7;
+  text-align: center;
+}
+
+/* ---------- the box: a bar with nine squares ---------- */
+.box {
+  inset: calc(var(--u) * 7);
+  z-index: 5;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: calc(var(--u) * 10);
+  padding: calc(var(--u) * 6) calc(var(--u) * 12);
+  overflow-y: auto;
+}
+
+.box h2 {
+  margin-bottom: calc(var(--u) * 5);
+  font-size: calc(var(--u) * 36);
+  line-height: 0.6;
+}
+
+.box header > p {
+  margin-bottom: calc(var(--u) * 6);
+  font-size: 19px;
+}
+
+.box footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin-top: calc(var(--u) * 8);
+  font-size: 15px;
+}
+
+.box footer button,
+.box footer a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.tablet {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  padding: calc(var(--u) * 2);
+  background: #3d1d11;
+  clip-path: var(--notch);
+}
+
+.tablet li {
+  --h: min(25.5vh, 30vw);
+  display: grid;
+  place-items: center;
+  width: calc(var(--h) * 0.86);
+  height: var(--h);
+  margin: calc(var(--u) * 0.5);
+  background: #6e3822;
+  box-shadow:
+    inset var(--u) var(--u) 0 #9e5a3c,
+    inset calc(var(--u) * -1) calc(var(--u) * -1) 0 #573328;
+}
+
+.tablet li.full {
+  background: #573328;
+  box-shadow:
+    inset var(--u) var(--u) 0 #24110b,
+    inset calc(var(--u) * -1) calc(var(--u) * -1) 0 #7a4b3b;
+}
+
+.tablet span {
+  color: #3d1d11;
+  font-family: var(--font-pixel), monospace;
+  font-size: calc(var(--u) * 8);
+  line-height: 0.7;
+  text-align: center;
+  text-transform: uppercase;
+  text-shadow: 0 calc(var(--u) * 0.5) 0 #9e5a3c;
+}
+
+.tablet button {
+  position: relative;
+  cursor: pointer;
+}
+
+.tablet img {
+  height: calc(var(--h) - var(--u) * 5);
+  image-rendering: pixelated;
+}
+
+.tablet button:hover img {
+  transform: translateY(calc(var(--u) * -1.5));
+}
+
+.tablet b {
+  position: absolute;
+  right: calc(var(--u) * -1.5);
+  bottom: calc(var(--u) * -1);
+  min-width: calc(var(--u) * 7);
+  padding: 0 calc(var(--u) * 1.5) calc(var(--u) * 0.5);
+  background: var(--cream);
+  color: var(--ink);
+  font-family: var(--font-pixel), monospace;
+  font-size: calc(var(--u) * 8);
+  font-weight: 400;
+  line-height: 0.85;
+}
+
+/* ---------- sheets: gift and photo ---------- */
+.sheet {
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  background: rgb(36 17 11 / 0.8);
+}
+
+.paper {
+  width: min(88vw, 460px);
+  padding: calc(var(--u) * 6);
+  background: #fffdf7;
+  color: var(--ink);
+}
+
+.paper h2 {
+  margin-bottom: calc(var(--u) * 3);
+  font-size: calc(var(--u) * 16);
+  line-height: 0.7;
+}
+
+.paper img {
+  width: min(100%, 38vh);
+  image-rendering: pixelated;
+}
+
+.paper p {
+  margin: 12px 0 18px;
+}
+
+.paper.photo {
+  width: auto;
+  max-width: 92vw;
+}
+
+.paper.photo img {
+  width: auto;
+  max-width: 100%;
+  max-height: 66vh;
+  margin-bottom: calc(var(--u) * 4);
+  image-rendering: auto;
+}
+
+/* ---------- phones, upright ---------- */
+@media (max-aspect-ratio: 1 / 1) {
+  .title {
+    font-size: 45vw;
+    line-height: 0.52;
+  }
+
+  .title span {
+    display: block;
+  }
+
+  .home {
+    flex-direction: column;
+    align-items: stretch;
+    gap: calc(var(--u) * 5);
+    inset-inline: calc(var(--u) * 11);
+    bottom: calc(var(--u) * 11);
+  }
+
+  .home .button:first-child {
+    flex: 1 0 100%;
+  }
+
+  .home .button.small,
+  .up-close .button.small {
+    flex: 1;
+  }
+
+  .hint {
+    bottom: calc(var(--u) * 25);
+  }
+
+  .up-close {
+    top: auto;
+    bottom: calc(var(--u) * 11);
+    left: calc(var(--u) * 11);
+    right: calc(var(--u) * 11);
+    width: auto;
+    transform: none;
+  }
+
+  .up-close h2 {
+    font-size: calc(var(--u) * 17);
+  }
+
+  .up-close .button:first-child {
+    flex: 1 0 100%;
+  }
+
+  .facts {
+    padding: 6px 10px 8px;
+    font-size: 14px;
+  }
+
+  .facts-title,
+  .facts .facts-main {
+    font-size: 25px;
+  }
+
+  .facts .facts-line {
+    border-bottom-width: 8px;
+  }
+
+  .box {
+    grid-template-columns: 1fr;
+    align-content: start;
+    justify-items: center;
+    gap: calc(var(--u) * 6);
+    padding: calc(var(--u) * 8) calc(var(--u) * 5);
+  }
+
+  .box header {
+    width: 100%;
+  }
+
+  .box h2 {
+    margin-bottom: calc(var(--u) * 4);
+    font-size: calc(var(--u) * 28);
+  }
+
+  .box header > p {
+    margin-bottom: calc(var(--u) * 4);
+    font-size: 17px;
+  }
+
+  .box footer {
+    margin-top: calc(var(--u) * 5);
+  }
+
+  .tablet li {
+    --h: min(18.5vh, 30vw);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .half {
+    animation-duration: 0.01s !important;
+  }
 }
