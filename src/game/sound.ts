@@ -25,7 +25,7 @@ export function wake() {
   if (context.state !== "running") context.resume();
 }
 
-function tone(
+export function tone(
   from: number,
   to: number,
   seconds: number,
@@ -47,7 +47,7 @@ function tone(
   osc.stop(at + seconds);
 }
 
-function noise(
+export function noise(
   pitch: number,
   wide: number,
   seconds: number,
