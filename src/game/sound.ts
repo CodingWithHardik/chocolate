@@ -18,7 +18,10 @@ export function wake() {
     const data = hiss.getChannelData(0);
     for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
   }
-  if (context.state === "suspended") context.resume();
+  // An iPhone on silent plays web sounds only as "playback".
+  const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
+  if (session) session.type = "playback";
+  if (context.state !== "running") context.resume();
 }
 
 function tone(from: number, to: number, seconds: number, loud: number, type: OscillatorType = "triangle", delay = 0) {

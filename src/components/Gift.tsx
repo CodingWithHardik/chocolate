@@ -21,11 +21,11 @@ export function Gift({ card, onDone, onUndo }: { card: Card; onDone: () => void;
         <h2>Give it away</h2>
         {/* biome-ignore lint/performance/noImgElement: a generated QR code */}
         {code && <img src={code} alt="QR code with the gift link" />}
-        <p>Let a friend scan this. The {cardName(card)} moves to them, so it is no longer in your box.</p>
+        <p>Your friend scans this and gets your {cardName(card)}. You don&apos;t have it any more.</p>
         <div className="row">
           <Button tint="white" onClick={() => navigator.clipboard.writeText(link).then(() => setCopied(true))}>{copied ? "Copied" : "Copy link"}</Button>
           <Button small onClick={onDone}>Done</Button>
-          <Button small onClick={onUndo}>Keep it after all</Button>
+          <Button small onClick={onUndo}>Undo</Button>
         </div>
       </div>
     </div>

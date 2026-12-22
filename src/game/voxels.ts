@@ -14,7 +14,7 @@ attribute vec3 aColor;
 attribute vec3 aBack;
 attribute vec4 aRandom;
 attribute float aGround;
-uniform float uTime, uForm, uPull, uGild, uFade;
+uniform float uTime, uForm, uPull, uGild, uHit, uFloor;
 uniform int uMode, uFinish;
 uniform vec4 uBites[${BITES}];
 varying vec3 vColor;
@@ -47,6 +47,11 @@ void main() {
   spin += (1.0 - e) * (4.0 + aRandom.x * 8.0);
   size *= smoothstep(0.0, 0.12, e) * mix(0.8, 1.0, e);
 
+  // A landing runs through the cubes as a ring.
+  float since = uTime - uHit;
+  float ring = 1.0 - abs(length(aCell) - since * 190.0) / 13.0;
+  if (since < 0.5 && ring > 0.0) at.z += ring * 7.0 * (1.0 - since * 1.6);
+
   // Losing its grip: cubes are sucked towards the hand.
   float loose = uPull * pow(aRandom.w, 4.0);
   at += vec3(sin(uTime * 21.0 + aRandom.x * 40.0), cos(uTime * 19.0 + aRandom.y * 40.0), 0.0) * uPull * (0.5 + loose * 3.0);
@@ -58,9 +63,16 @@ void main() {
     vec4 bite = uBites[i];
     if (bite.z > 0.0 && distance(aCell, bite.xy) < bite.z + (aRandom.x - 0.5) * 2.6) {
       float t = uTime - bite.w;
-      at += vec3(off.x * 34.0 * t, off.y * 26.0 * t + 22.0 * t - 170.0 * t * t, (30.0 + aRandom.z * 60.0) * t);
+      float up = off.y * 26.0 + 22.0;
+      float forward = (30.0 + aRandom.z * 60.0) * (aRandom.z > 0.96 ? 3.0 : 1.0); // A few fly right at your face.
+      if (uFloor > -900.0) {
+        // Crumbs of the giant one hit the floor and stay there.
+        float fall = (up + sqrt(up * up + 680.0 * max(at.y - uFloor, 0.0))) / 340.0;
+        t = min(t, fall);
+        size = mix(size, vec3(1.0, 1.0, 1.8), min(1.0, t * 4.0));
+      } else size *= clamp(1.25 - t * 1.3, 0.0, 1.0);
+      at += vec3(off.x * 34.0 * t, up * t - 170.0 * t * t, forward * t);
       spin += t * (5.0 + aRandom.x * 9.0);
-      size *= clamp(1.25 - t * 1.3, 0.0, 1.0);
       break;
     }
   }
@@ -75,9 +87,9 @@ void main() {
   float glint = step(0.94, sweep);
   bool wrapped = normal.z < -0.5;
   if (uFinish == 1 && !wrapped) {
-    float hue = floor((aCell.x - aCell.y * 0.6) / 5.0) * 0.09 + dot(face.xy, vec2(2.6, 1.9)) + uTime * 0.05;
+    float hue = floor((aCell.x - aCell.y * 0.6) / 7.0) * 0.085 + dot(face.xy, vec2(2.6, 1.9)) + uTime * 0.05;
     vec3 rainbow = 0.5 + 0.5 * cos(6.2832 * (hue + vec3(0.0, 0.33, 0.67)));
-    color = mix(color, color * 0.55 + rainbow * 0.6, mix(0.16, 0.85, aGround));
+    color = mix(color, color * 0.6 + rainbow * 0.55, mix(0.16, 0.85, aGround));
     color += glint * mix(0.12, 0.3, aGround);
   }
   float gild = uFinish == 2 && !wrapped ? aGround : 0.0;
@@ -88,7 +100,7 @@ void main() {
 
   float lit = dot(n, normalize(vec3(-0.35, 0.6, 0.72)));
   // Shade is warm, never grey, so gold and cream do not turn green in it.
-  vColor = color * mix(vec3(0.46, 0.34, 0.32), vec3(1.0), clamp(lit * 1.38, 0.0, 1.0)) * (1.0 + 0.1 * max(lit - 0.72, 0.0)) * uFade;
+  vColor = color * mix(vec3(0.46, 0.34, 0.32), vec3(1.0), clamp(lit * 1.38, 0.0, 1.0)) * (1.0 + 0.1 * max(lit - 0.72, 0.0));
   gl_Position = projectionMatrix * modelViewMatrix * vec4(at + r * (position * size), 1.0);
 }`;
 
@@ -96,6 +108,7 @@ const fragmentShader = /* glsl */ `
 varying vec3 vColor;
 void main() { gl_FragColor = vec4(vColor, 1.0); }`;
 
+type Uniform = "Time" | "Form" | "Pull" | "Gild" | "Hit" | "Floor";
 export type Mode = "burst" | "snow" | "whirl" | "drop";
 const MODES: Mode[] = ["burst", "snow", "whirl", "drop"];
 
@@ -134,7 +147,8 @@ export class Voxels extends THREE.Mesh<THREE.InstancedBufferGeometry, THREE.Shad
           uForm: { value: 1 },
           uPull: { value: 0 },
           uGild: { value: 0 },
-          uFade: { value: 1 },
+          uHit: { value: -9 },
+          uFloor: { value: -999 },
           uMode: { value: 0 },
           uFinish: { value: FINISHES.indexOf(finish) },
           uBites: { value: bites },
@@ -145,11 +159,11 @@ export class Voxels extends THREE.Mesh<THREE.InstancedBufferGeometry, THREE.Shad
     this.scale.setScalar(0.01);
   }
 
-  set(name: "Time" | "Form" | "Pull" | "Gild" | "Fade", value: number) {
+  set(name: Uniform, value: number) {
     this.material.uniforms[`u${name}`].value = value;
   }
 
-  get(name: "Time" | "Form" | "Pull" | "Gild" | "Fade"): number {
+  get(name: Uniform): number {
     return this.material.uniforms[`u${name}`].value;
   }
 
@@ -167,11 +181,11 @@ export class Voxels extends THREE.Mesh<THREE.InstancedBufferGeometry, THREE.Shad
   bite(x: number, y: number, radius: number) {
     this.bites[this.next].set(x, y, radius, this.get("Time"));
     this.next = (this.next + 1) % BITES;
+    return this.next === 0; // No room for another bite: time to fall apart.
   }
 
-  clearBites() {
-    for (const bite of this.bites) bite.set(0, 0, 0, 0);
-    this.next = 0;
+  ripple() {
+    this.set("Hit", this.get("Time"));
   }
 }
 

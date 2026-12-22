@@ -5,7 +5,7 @@ export function Facts({ card }: { card: Card }) {
   const found = new Date(card.at);
   const rows: [string, number][] = [["Snap", card.snap], ["Melt", card.melt], ["Wildness", card.wild]];
   return (
-    <dl className="facts">
+    <dl className={`facts ${card.kind}`}>
       <div className="facts-title">Chocolate Facts</div>
       <div className="facts-line">
         <dt>1 card in this wrapper</dt>
@@ -19,18 +19,25 @@ export function Facts({ card }: { card: Card }) {
         <div className="facts-row" key={name}>
           <dt>{name}</dt>
           <dd>
-            <span style={{ width: `${value}%` }} />
+            <span aria-hidden="true">{Array.from({ length: 10 }, (_, i) => <i key={i} className={i < Math.round(value / 10) ? "on" : ""} />)}</span>
             <b>{value}%</b>
           </dd>
         </div>
       ))}
       <p>
-        {card.place === "a gift" ? "Unwrapped" : `Found in ${card.place}`}, {found.toLocaleDateString("en-GB", { day: "numeric", month: "short" })}, {found.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}. {FINISH_NOTE[card.finish]}
+        {FROM[card.place] ?? `Found in ${card.place}`}, {found.toLocaleDateString("en-GB", { day: "numeric", month: "short" })}, {found.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}. {FINISH_NOTE[card.finish]}
       </p>
       <span className="sr-only">{cardName(card)}</span>
     </dl>
   );
 }
+
+const FROM: Record<string, string> = {
+  outside: "Found outside",
+  "a gift": "Unwrapped",
+  "the pot": "Melted down",
+  "the giant one": "Dug out of the giant one",
+};
 
 const FINISH_NOTE = {
   plain: "May contain traces of the room.",

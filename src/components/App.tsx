@@ -79,7 +79,7 @@ function Screens({ game, login }: { game: Game; login: boolean }) {
             <Button small onClick={() => game.goHome()}>Leave</Button>
           </div>
           <div className="corner right">
-            <Button small onClick={() => (state.camera ? game.closeCamera() : game.openCamera())}>{state.camera ? "Shop" : "Camera"}</Button>
+            <Button small onClick={() => (state.camera ? game.closeCamera() : game.openCamera())}>{state.camera ? "Camera off" : "Camera on"}</Button>
             <Button small onClick={() => game.takePhoto()}>Photo</Button>
             <Button small tint="dark" onClick={() => game.openBox()}>Box {box.cards.length}</Button>
           </div>
@@ -95,13 +95,13 @@ function Screens({ game, login }: { game: Game; login: boolean }) {
               <h2>Gone.</h2>
               <p className="aside">You ate the only {cardName(card)} with the number {serial(card)}.</p>
               <div className="row">
-                <Button onClick={leaveCard}>{screen === "reveal" ? "Find more" : "Back to the box"}</Button>
+                <Button onClick={leaveCard}>{screen === "reveal" ? "Find more" : "Back"}</Button>
               </div>
             </>
           ) : state.eating ? (
             <>
               <h2>Go on, bite</h2>
-              <p className="aside">Tap the card. There is no way back.</p>
+              <p className="aside">Tap the card. No refunds.</p>
             </>
           ) : (
             <>
@@ -109,7 +109,7 @@ function Screens({ game, login }: { game: Game; login: boolean }) {
               <Facts card={card} />
               <div className="row">
                 <Button onClick={leaveCard}>{screen === "reveal" ? "Keep it" : "Back"}</Button>
-                {sameAs(card).length > 0 && <Button tint="dark" small onClick={() => game.melt()}>Melt 3 into {card.finish === "plain" ? "foil" : "gold"}</Button>}
+                {sameAs(card).length > 0 && <Button tint="dark" small onClick={() => game.melt()}>Melt 3 for {card.finish === "plain" ? "foil" : "gold"}</Button>}
                 <Button small onClick={() => game.startEating()}>Eat it</Button>
                 <Button small onClick={() => giveAway(card)}>Give it away</Button>
               </div>
@@ -139,9 +139,9 @@ function Screens({ game, login }: { game: Game; login: boolean }) {
         <div className="sheet" role="dialog" aria-label="Your photo">
           <div className="paper photo">
             {/* biome-ignore lint/performance/noImgElement: a local photo */}
-            <img src={state.photo} alt="Your hunt" />
+            <img src={state.photo.url} alt="Your hunt" />
             <div className="row">
-              <a className="button milk" href={state.photo} download="wild-chocolate.png">Save</a>
+              <SavePhoto photo={state.photo} />
               <Button small onClick={() => game.dropPhoto()}>Close</Button>
             </div>
           </div>
@@ -149,4 +149,11 @@ function Screens({ game, login }: { game: Game; login: boolean }) {
       )}
     </>
   );
+}
+
+// On a phone the share sheet can put the picture into the gallery. A download link cannot.
+function SavePhoto({ photo }: { photo: { url: string; file: File } }) {
+  const phone = matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [photo.file] });
+  if (!phone) return <a className="button milk" href={photo.url} download={photo.file.name}>Save</a>;
+  return <Button tint="milk" onClick={() => navigator.share({ files: [photo.file] }).catch(() => {})}>Share</Button>;
 }

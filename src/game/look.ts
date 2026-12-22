@@ -91,7 +91,8 @@ export class Look {
       .multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -screenTurn));
     const ahead = FORWARD.clone().applyQuaternion(q);
     const yaw = Math.atan2(ahead.x, -ahead.z);
-    if (compass !== undefined) this.north = yaw - compass * RAD;
+    // The iPhone's compass follows the top edge of the phone and flips once that points at the sky.
+    if (compass !== undefined && compass >= 0 && event.beta < 75 && Math.abs(event.gamma) < 60) this.north = -(event.alpha + compass) * RAD;
     else if (absolute) this.north = 0;
     if (event.type === "deviceorientationabsolute") {
       this.heading = this.north === null ? null : yaw / RAD;

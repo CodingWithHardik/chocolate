@@ -14,6 +14,7 @@ export class Stage {
   private before = performance.now();
   private resize = new ResizeObserver(() => this.fit());
   time = 0;
+  freeze = 0; // Seconds the picture stands still, so that a hit is felt.
 
   constructor(private canvas: HTMLCanvasElement) {
     this.renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "high-performance" });
@@ -65,12 +66,17 @@ export class Stage {
   private loop = () => {
     this.frame = requestAnimationFrame(this.loop);
     const now = performance.now();
-    const dt = Math.min((now - this.before) / 1000, 0.05);
+    this.advance(Math.min((now - this.before) / 1000, 0.05));
     this.before = now;
-    this.time += dt;
-    for (const step of this.steps) step(dt, this.time);
     this.draw();
   };
+
+  advance(seconds: number) {
+    this.freeze -= seconds;
+    const dt = this.freeze > 0 ? 0 : seconds;
+    this.time += dt;
+    for (const step of this.steps) step(dt, this.time);
+  }
 
   // Runs for a while and hands out 0 to 1. Used for every scripted movement.
   tween(seconds: number, run: (t: number) => void) {

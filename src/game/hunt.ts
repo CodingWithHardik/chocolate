@@ -28,6 +28,7 @@ export interface Target {
   leap: { from: number; to: number; pitch: number; t: number } | null;
   seen: boolean;
   phase: number;
+  tick: number; // Seconds until the next click of the grip.
 }
 
 export const REACH = 40; // Metres. GPS is rarely better than this between buildings.
@@ -49,7 +50,7 @@ export class Hunt {
     mesh.set("Form", 0);
     const target: Target = {
       kind, finish, mesh, yaw, pitch, distance, metres: null, key: null,
-      grip: 0, leaps: 0, rested: 9, leap: null, seen: false, phase: Math.random() * 6,
+      grip: 0, leaps: 0, rested: 9, leap: null, seen: false, phase: Math.random() * 6, tick: 0,
     };
     this.group.add(mesh);
     this.targets.push(target);
@@ -124,6 +125,12 @@ export class Hunt {
     if (on) {
       target.rested = 0;
       target.grip += dt / temper.seconds;
+      target.tick -= dt;
+      if (target.tick <= 0) {
+        // Faster and higher the closer it is.
+        target.tick = 0.17 - 0.12 * target.grip;
+        sound.tick(target.grip);
+      }
       const next = temper.leaps[target.leaps];
       if (next !== undefined && target.grip > next) {
         target.leaps++;

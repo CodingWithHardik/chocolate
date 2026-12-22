@@ -24,7 +24,7 @@ export function BoxView({ game, login }: { game: Game; login: boolean }) {
       <header>
         <h2>My box</h2>
         <p>
-          {kinds === 9 ? "All nine. You found every one." : `${kinds} of 9 kinds, ${box.cards.length} ${box.cards.length === 1 ? "card" : "cards"}.`}
+          {kinds === 9 ? "All nine. Now go outside." : `${kinds} of 9 kinds, ${box.cards.length} ${box.cards.length === 1 ? "card" : "cards"}.`}
           <br />
           {box.sugar >= RUSH ? "Sugar rush! The next hunt starts with a dark one." : `Eat ${RUSH - box.sugar} more for a sugar rush. Three of the same melt into a better one.`}
         </p>
@@ -35,12 +35,12 @@ export function BoxView({ game, login }: { game: Game; login: boolean }) {
         <footer>
           {asking ? (
             <>
-              Empty the whole box?{" "}
-              <button type="button" onClick={() => { store.clear(); setAsking(false); game.goHome(); }}>Yes, new player</button>
-              <button type="button" onClick={() => setAsking(false)}>No</button>
+              <span>Empty the whole box?</span>
+              <Button small tint="milk" onClick={() => { store.clear(); setAsking(false); game.goHome(); }}>Empty it</Button>
+              <Button small onClick={() => setAsking(false)}>No</Button>
             </>
           ) : (
-            <button type="button" onClick={() => setAsking(true)}>New player</button>
+            <Button small onClick={() => setAsking(true)}>New player</Button>
           )}
           {login && <a href="/sign-in">Sign in with Hack Club</a>}
         </footer>
