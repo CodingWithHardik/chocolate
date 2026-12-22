@@ -45,11 +45,16 @@ export function BoxView({ game, login }: { game: Game; login: boolean }) {
           <Button small onClick={() => game.goHome()}>
             Back
           </Button>
+          {!asking && (
+            <Button small onClick={() => setAsking(true)}>
+              New player
+            </Button>
+          )}
         </div>
         <footer>
-          {asking ? (
+          {asking && (
             <>
-              <span>Empty the whole box?</span>
+              <p>Empty the whole box?</p>
               <Button
                 small
                 tint="milk"
@@ -65,10 +70,6 @@ export function BoxView({ game, login }: { game: Game; login: boolean }) {
                 No
               </Button>
             </>
-          ) : (
-            <Button small onClick={() => setAsking(true)}>
-              New player
-            </Button>
           )}
           {login && <a href="/sign-in">Sign in with Hack Club</a>}
         </footer>
