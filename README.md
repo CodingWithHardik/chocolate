@@ -1,36 +1,57 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Wild Chocolate
 
-## Getting Started
+Pokemon Card Stuff but for Chocolate.
 
-First, run the development server:
+Chocolate cards are loose around you. Look around with your camera, hold your hand on one before it runs, then keep it, eat it, melt it into a better one or give it to a friend.
+
+## The idea
+
+- Random lat/lon for different levels of chocolate card
+- Read the camera and show it in the site
+- Track the user's position and direction
+- If a card is within sight, render it in 3D above the camera screen, with its size and skew based on position and direction
+
+## Run it
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000). It works without any setup.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Camera, motion sensors and location only work over HTTPS or on `localhost`. To try it on a phone, deploy it or put an HTTPS tunnel in front of it.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### Hack Club sign-in (optional)
 
-## Learn More
+Put these in `.env.local`, which git ignores. With them set, the box shows a sign-in link.
 
-To learn more about Next.js, take a look at the following resources:
+```
+HACKCLUB_CLIENT_ID=
+HACKCLUB_CLIENT_SECRET=
+BETTER_AUTH_SECRET=
+BETTER_AUTH_URL=http://localhost:3000
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## How to play
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+| | Laptop | Phone |
+|---|---|---|
+| Look around | Mouse to the side, or arrow keys | Turn around with the phone, or drag |
+| Grab a card | Keep the hand on it | Keep it in the middle |
+| Eat | Click it | Tap it |
 
-## Deploy on Vercel
+- **Go hunting**: cards in the room around you, over your camera. Without a camera you are in the chocolate shop.
+- **Hunt outside**: cards at real coordinates near you. They change every day and everybody nearby sees the same ones. Get within 40 metres to grab one.
+- **Milk, white, dark**: easy, harder, hardest. Each comes plain, in foil or in gold. That makes nine to find.
+- **Catch two** and something big falls from the ceiling.
+- **Three of the same** melt into one better card. **Eat three** for a sugar rush.
+- **Give it away**: your friend scans the code and the card leaves your box.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Cards are saved in the browser, so there is no account and no server to run.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Code
+
+[docs/how-it-works.md](docs/how-it-works.md) explains where everything is and why.
+
+Built with Next.js, React and three.js. The cards are drawn in Aseprite; the `.ase` files are in `public/`.
