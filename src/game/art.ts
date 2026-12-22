@@ -82,5 +82,12 @@ export async function flatCard(kind: Kind, finish: Finish): Promise<string> {
     }
     context.putImageData(data, 0, 0);
   }
-  return canvas.toDataURL();
+  // Four times as big, so the browser can shrink it to any size without losing pixels.
+  const big = document.createElement("canvas");
+  big.width = WIDE * 4;
+  big.height = HIGH * 4;
+  const pen = big.getContext("2d")!;
+  pen.imageSmoothingEnabled = false;
+  pen.drawImage(canvas, 0, 0, big.width, big.height);
+  return big.toDataURL();
 }

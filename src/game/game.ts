@@ -44,15 +44,18 @@ const backdropShader = /* glsl */ `
 uniform float uOn, uTime, uPixel;
 uniform vec2 uSize;
 uniform vec3 uTint, uShade;
+uniform float uNight; // 1 = black chocolate behind the paper, 0 = nothing.
 float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 void main() {
   vec2 p = floor(gl_FragCoord.xy / uPixel);
   vec2 middle = floor(uSize / uPixel * 0.5);
   float order = length((p - middle) / middle) * 0.62 + hash(p) * 0.12;
-  if (order > uOn * 1.05) discard;
   float stripe = step(0.5, fract((p.x + p.y) / 56.0 - uTime * 0.06));
   vec3 color = mix(uTint, mix(uTint, uShade, 0.4), stripe);
-  if (order > uOn * 1.05 - 0.05) color = vec3(0.9);
+  if (order > uOn * 1.05) {
+    if (order > uNight * 1.05) discard;
+    color = mix(vec3(0.078, 0.035, 0.024), vec3(0.129, 0.059, 0.043), stripe);
+  } else if (order > uOn * 1.05 - 0.05) color = vec3(0.9);
   gl_FragColor = vec4(color, 1.0);
 }`;
 
@@ -91,7 +94,7 @@ export class Game {
         depthTest: false,
         depthWrite: false,
         uniforms: {
-          uOn: { value: 0 }, uTime: { value: 0 }, uPixel: { value: 4 }, uSize: { value: new THREE.Vector2() },
+          uOn: { value: 0 }, uNight: { value: 0 }, uTime: { value: 0 }, uPixel: { value: 4 }, uSize: { value: new THREE.Vector2() },
           uTint: { value: new THREE.Vector3() }, uShade: { value: new THREE.Vector3() },
         },
       }),
@@ -164,10 +167,10 @@ export class Game {
   private poseCard(card: Voxels, dt: number, time: number) {
     const { high, wide } = this.stage.size(2);
     const tall = this.stage.portrait;
-    const scale = Math.min((high * (tall ? 0.44 : 0.76)) / 105, (wide * (tall ? 0.7 : 0.36)) / 75) * (1 + this.punch * 0.16);
+    const scale = Math.min((high * (tall ? 0.37 : 0.76)) / 105, (wide * (tall ? 0.7 : 0.36)) / 75) * (1 + this.punch * 0.16);
     card.scale.setScalar(scale);
     const shake = this.punch * 0.02;
-    card.position.set((tall ? 0 : -wide * 0.19) + (Math.random() - 0.5) * shake, (tall ? high * 0.19 : 0) + Math.sin(time * 1.2) * 0.008, -2);
+    card.position.set((tall ? 0 : -wide * 0.19) + (Math.random() - 0.5) * shake, (tall ? high * (this.state.screen === "gift" ? 0 : 0.245) : 0) + Math.sin(time * 1.2) * 0.008, -2);
     this.spin *= Math.exp(-3.4 * dt);
     const lean = this.look.way === "sensor" ? Math.sin(time * 0.8) * 0.5 : this.pointer.x * 0.55 + Math.sin(time * 0.8) * 0.16;
     const flip = this.state.screen === "gift" ? Math.PI : 0;
@@ -361,7 +364,16 @@ export class Game {
     uShade.value = rgb(SHADE[kind]);
     this.backdrop.visible = true;
     await this.stage.tween(seconds, (t) => (uOn.value = on ? t * t : 1 - t));
+    this.backdrop.material.uniforms.uNight.value = 0;
     this.backdrop.visible = on;
+  }
+
+  // The rare one comes out of the dark. The gold bursts out when it lands.
+  private async night() {
+    const { uOn, uNight } = this.backdrop.material.uniforms;
+    uOn.value = 0;
+    this.backdrop.visible = true;
+    await this.stage.tween(0.45, (t) => (uNight.value = t * t));
   }
 
   private hold(card: Card) {
@@ -397,7 +409,7 @@ export class Game {
     navigator.vibrate?.(60);
     this.punch = 1;
     if (card.kind === "dark") {
-      await this.stage.wait(0.35);
+      await this.paper("dark", true, 0.4);
       sound.chime(2);
       this.spin = Math.PI * 2;
       await this.stage.tween(0.7, (t) => mesh.set("Gild", 1.2 * (1 - t)));
@@ -421,7 +433,7 @@ export class Game {
     this.set({ screen: "reveal", card, gone: false, eating: false, caught: this.state.caught + 1 });
     const mesh = this.hold(card);
     mesh.set("Form", 0);
-    await this.paper(card.kind, true);
+    await (card.kind === "dark" ? this.night() : this.paper(card.kind, true));
     this.hunt.show(false);
     await this.assemble(card, mesh);
     this.set({ busy: false });

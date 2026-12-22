@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { store } from "@/game/box";
-import { type Card, cardName, unpackGift } from "@/game/cards";
+import { type Card, cardName, serial, unpackGift } from "@/game/cards";
 import { Game } from "@/game/game";
 import { BoxView } from "./BoxView";
 import { Button } from "./Button";
@@ -27,7 +27,7 @@ export function App({ login }: { login: boolean }) {
   }, []);
 
   return (
-    <main>
+    <main className="app">
       <video ref={video} playsInline muted aria-hidden />
       {game ? <Screens game={game} login={login} /> : <div className="wall" />}
       <canvas ref={canvas} className="stage" aria-hidden />
@@ -87,11 +87,11 @@ function Screens({ game, login }: { game: Game; login: boolean }) {
       )}
 
       {(screen === "reveal" || screen === "card") && card && !busy && (
-        <div className={`up-close ${card.kind}`}>
+        <div className={`up-close ${card.kind} ${state.gone ? "gone" : ""}`}>
           {state.gone ? (
             <>
               <h2>Gone.</h2>
-              <p className="aside">You ate the {cardName(card)}. There was only one No. like it.</p>
+              <p className="aside">You ate the only {cardName(card)} with the number {serial(card)}.</p>
               <div className="row">
                 <Button onClick={leaveCard}>{screen === "reveal" ? "Find more" : "Back to the box"}</Button>
               </div>

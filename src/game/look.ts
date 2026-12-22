@@ -22,6 +22,7 @@ export class Look {
   private sensor = new THREE.Quaternion();
   private keys = new Set<string>();
   private last: { x: number; y: number } | null = null;
+  private resting = false; // The mouse is on a button or outside the window: do not turn.
   private stops: (() => void)[] = [];
 
   constructor(private area: HTMLElement) {
@@ -40,6 +41,9 @@ export class Look {
     on("keydown", (event) => this.keys.add(event.key));
     on("keyup", (event) => this.keys.delete(event.key));
     on("blur", () => this.keys.clear());
+    const left = () => (this.resting = true);
+    document.documentElement.addEventListener("pointerleave", left);
+    this.stops.push(() => document.documentElement.removeEventListener("pointerleave", left));
     const turned = (event: Event) => this.turned(event as SensorEvent);
     for (const name of ["deviceorientation", "deviceorientationabsolute"]) {
       window.addEventListener(name, turned);
@@ -66,6 +70,7 @@ export class Look {
 
   private move(event: PointerEvent) {
     if (this.way === "mouse" && event.pointerType === "mouse") {
+      this.resting = event.target instanceof Element && event.target.closest("button, a") !== null;
       const { width, height } = this.area.getBoundingClientRect();
       this.aim.set((event.clientX / width) * 2 - 1, 1 - (event.clientY / height) * 2);
     } else if (this.way === "drag" && this.last) {
@@ -110,7 +115,7 @@ export class Look {
     const held = (a: string, b: string) => Number(this.keys.has(a) || this.keys.has(b));
     let turn = held("ArrowRight", "d") - held("ArrowLeft", "a");
     let tilt = held("ArrowUp", "w") - held("ArrowDown", "s");
-    if (this.way === "mouse") {
+    if (this.way === "mouse" && !this.resting) {
       const past = (value: number, free: number) => Math.sign(value) * Math.max(0, Math.abs(value) - free) / (1 - free);
       turn += past(this.aim.x, 0.3) * 1.5;
       tilt += past(this.aim.y, 0.55) * 0.9;
