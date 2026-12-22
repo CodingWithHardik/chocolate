@@ -91,7 +91,7 @@ export class Stage {
   }
 
   // The camera picture (if there is one) with the cubes on top, inside the card frame.
-  async photo(video: HTMLVideoElement | null) {
+  async photo(video: HTMLVideoElement | null, mirrored: boolean) {
     this.draw();
     const { width, height } = this.canvas;
     const edge = Math.round(Math.min(width, height) * 0.05);
@@ -109,7 +109,13 @@ export class Stage {
       const scale = Math.max(width / video.videoWidth, height / video.videoHeight);
       const w = width / scale;
       const h = height / scale;
+      c.save();
+      if (mirrored) {
+        c.translate(picture.width, 0);
+        c.scale(-1, 1);
+      }
       c.drawImage(video, (video.videoWidth - w) / 2, (video.videoHeight - h) / 2, w, h, edge, edge, width, height);
+      c.restore();
     }
     c.drawImage(this.canvas, edge, edge);
     return new Promise<Blob | null>((done) => picture.toBlob(done, "image/png"));

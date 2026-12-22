@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { store } from "@/game/box";
+import { sameAs, store } from "@/game/box";
 import { type Card, cardName, serial, unpackGift } from "@/game/cards";
 import { Game } from "@/game/game";
 import { BoxView } from "./BoxView";
@@ -107,6 +107,7 @@ function Screens({ game, login }: { game: Game; login: boolean }) {
               <Facts card={card} />
               <div className="row">
                 <Button onClick={leaveCard}>{screen === "reveal" ? "Keep it" : "Back"}</Button>
+                {sameAs(card).length > 0 && <Button tint="dark" small onClick={() => game.melt()}>Melt 3 into {card.finish === "plain" ? "foil" : "gold"}</Button>}
                 <Button small onClick={() => game.startEating()}>Eat it</Button>
                 <Button small onClick={() => giveAway(card)}>Give it away</Button>
               </div>

@@ -407,7 +407,7 @@ h2 {
 .gift-title {
   position: absolute;
   inset: calc(var(--u) * 14) 0 auto;
-  color: var(--ink);
+  color: var(--cream);
   font-size: calc(var(--u) * 18);
   line-height: 0.7;
   text-align: center;
@@ -447,6 +447,7 @@ h2 {
 }
 
 .box header > p {
+  max-width: 24em;
   margin-bottom: calc(var(--u) * 6);
   font-size: 19px;
 }

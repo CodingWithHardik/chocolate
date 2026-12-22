@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { RUSH, store } from "./box";
+import { RUSH, sameAs, store } from "./box";
 import { type Card, FINISHES, KINDS, type Kind, makeCard, SHADE, TINT } from "./cards";
 import { Hunt, REACH, type Target } from "./hunt";
 import { Look } from "./look";
@@ -79,6 +79,8 @@ export class Game {
   private stream: MediaStream | null = null;
   private stopPosition = () => {};
   private pointer = new THREE.Vector2();
+  private mirrored = false;
+  private quiet = 0; // Seconds since anybody touched anything.
   private stopped = false;
 
   constructor(private canvas: HTMLCanvasElement, private video: HTMLVideoElement) {
@@ -132,11 +134,13 @@ export class Game {
 
   // ---------- every frame ----------
   private follow = (event: PointerEvent) => {
+    this.quiet = 0;
     this.pointer.set((event.clientX / innerWidth) * 2 - 1, 1 - (event.clientY / innerHeight) * 2);
   };
 
   private step(dt: number, time: number) {
     const { screen, wall } = this.state;
+    this.idle(dt);
     this.punch *= Math.exp(-7 * dt);
     if (screen === "hunt" && wall !== "shut") {
       this.look.update(dt);
@@ -153,6 +157,32 @@ export class Game {
     if (this.card) this.poseCard(this.card, dt, time);
   }
 
+  // Nobody there: the front page nibbles at itself, every other page goes back to the front page.
+  private idle(dt: number) {
+    const before = this.quiet;
+    this.quiet += dt;
+    if (this.state.screen !== "home") {
+      if (this.quiet > 90 && this.look.way !== "sensor" && !this.state.photo) {
+        this.quiet = 0;
+        this.leaveCard();
+        this.goHome();
+      }
+      return;
+    }
+    if (this.quiet < 6 || Math.floor(before / 1.1) === Math.floor(this.quiet / 1.1) || !this.bar || this.state.busy) return;
+    const cells = this.shapes.barCells[KINDS[this.barKind]];
+    const left = cells.filter((_, i) => !this.eaten.has(i));
+    const cell = left[Math.floor(Math.random() * left.length)];
+    if (cell) this.biteBar(new THREE.Vector2(cell.x, cell.y), false);
+  }
+
+  private leaveCard() {
+    if (this.state.busy) return;
+    this.letGo();
+    this.backdrop.visible = false;
+    this.set({ eating: false, gone: false });
+  }
+
   private poseBar(bar: Voxels, dt: number, time: number) {
     const { high, wide } = this.stage.size(2);
     const scale = Math.min((high * (this.stage.portrait ? 0.5 : 0.72)) / 43, (wide * 0.8) / 46) * (1 + this.punch * 0.12);
@@ -167,13 +197,14 @@ export class Game {
   private poseCard(card: Voxels, dt: number, time: number) {
     const { high, wide } = this.stage.size(2);
     const tall = this.stage.portrait;
-    const scale = Math.min((high * (tall ? 0.37 : 0.76)) / 105, (wide * (tall ? 0.7 : 0.36)) / 75) * (1 + this.punch * 0.16);
+    const gift = this.state.screen === "gift";
+    const scale = Math.min((high * (gift ? 0.56 : tall ? 0.37 : 0.76)) / 105, (wide * (tall ? 0.7 : 0.36)) / 75) * (1 + this.punch * 0.16);
     card.scale.setScalar(scale);
     const shake = this.punch * 0.02;
-    card.position.set((tall ? 0 : -wide * 0.19) + (Math.random() - 0.5) * shake, (tall ? high * (this.state.screen === "gift" ? 0 : 0.245) : 0) + Math.sin(time * 1.2) * 0.008, -2);
+    card.position.set((tall || gift ? 0 : -wide * 0.19) + (Math.random() - 0.5) * shake, (tall ? high * (gift ? 0 : 0.245) : 0) + Math.sin(time * 1.2) * 0.008, -2);
     this.spin *= Math.exp(-3.4 * dt);
     const lean = this.look.way === "sensor" ? Math.sin(time * 0.8) * 0.5 : this.pointer.x * 0.55 + Math.sin(time * 0.8) * 0.16;
-    const flip = this.state.screen === "gift" ? Math.PI : 0;
+    const flip = gift ? Math.PI : 0;
     card.rotation.y = lean + this.spin + flip;
     card.rotation.x = -this.pointer.y * 0.3 + Math.sin(time * 1.1) * 0.05;
     card.set("Time", time);
@@ -218,7 +249,7 @@ export class Game {
     this.follow(event);
     const { screen, eating, busy } = this.state;
     const ray = this.stage.ray(this.pointer);
-    if (screen === "home" && this.bar && !busy) this.biteBar(ray);
+    if (screen === "home" && this.bar && !busy) this.biteBar(this.bar.hit(ray), true);
     if (screen === "gift") this.unwrap();
     if ((screen === "reveal" || screen === "card") && this.card && !busy) {
       if (eating) this.biteCard(ray);
@@ -226,23 +257,24 @@ export class Game {
     }
   };
 
-  private crumble(voxels: Voxels, cells: { x: number; y: number }[], at: THREE.Vector2, radius: number) {
+  private crumble(voxels: Voxels, cells: { x: number; y: number }[], at: THREE.Vector2, radius: number, loud = true) {
     voxels.bite(at.x, at.y, radius);
     cells.forEach((cell, i) => {
       if (Math.hypot(cell.x - at.x, cell.y - at.y) < radius) this.eaten.add(i);
     });
     this.punch = 1;
-    sound.crunch();
-    navigator.vibrate?.(30);
+    if (loud) {
+      sound.crunch();
+      navigator.vibrate?.(30);
+    }
     return this.eaten.size / cells.length;
   }
 
-  private async biteBar(ray: THREE.Ray) {
+  private async biteBar(at: THREE.Vector2 | null, loud: boolean) {
     const bar = this.bar!;
     const cells = this.shapes.barCells[KINDS[this.barKind]];
-    const at = bar.hit(ray);
     if (!at || bar.get("Form") < 1 || !cells.some((cell, i) => !this.eaten.has(i) && Math.hypot(cell.x - at.x, cell.y - at.y) < 4)) return;
-    if (this.crumble(bar, cells, at, 9) < 0.62) return;
+    if (this.crumble(bar, cells, at, 9, loud) < 0.62) return;
     // Mostly gone: the rest falls and the next flavour flies in.
     this.set({ busy: true });
     bar.mode("drop");
@@ -331,6 +363,9 @@ export class Game {
       this.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 } }, audio: false });
       this.video.srcObject = this.stream;
       await this.video.play();
+      // A laptop camera looks at the player, so it has to act like a mirror.
+      this.mirrored = matchMedia("(pointer: fine)").matches && this.stream.getVideoTracks()[0]?.getSettings().facingMode !== "environment";
+      this.video.style.transform = this.mirrored ? "scaleX(-1)" : "";
       this.shop.visible = false;
       this.set({ camera: true });
     } catch {
@@ -348,7 +383,7 @@ export class Game {
 
   async takePhoto() {
     sound.shutter();
-    const blob = await this.stage.photo(this.state.camera ? this.video : null);
+    const blob = await this.stage.photo(this.state.camera ? this.video : null, this.mirrored);
     if (blob) this.set({ photo: URL.createObjectURL(blob) });
   }
 
@@ -508,6 +543,31 @@ export class Game {
     this.set({ busy: false });
   }
 
+  // Three of the same run down into the pot and come back as one better card.
+  async melt() {
+    const { card, busy } = this.state;
+    const pot = card ? sameAs(card) : [];
+    const mesh = this.card;
+    if (!card || busy || !mesh || !pot.length) return;
+    this.set({ busy: true });
+    const made = { ...makeCard(card.kind, card.finish === "plain" ? "foil" : "gold", "the pot"), cocoa: card.cocoa };
+    for (let i = 0; i < pot.length; i++) {
+      mesh.mode("burst");
+      if (i) await this.stage.tween(0.28, (t) => mesh.set("Form", t));
+      mesh.mode("drop");
+      sound.crunch();
+      await this.stage.tween(0.42, (t) => mesh.set("Form", 1 - t));
+    }
+    store.melt(pot, made);
+    await this.night();
+    const better = this.hold(made);
+    better.set("Form", 0);
+    this.set({ card: made });
+    if (made.kind !== "dark") await this.paper(made.kind, true);
+    await this.assemble(made, better);
+    this.set({ busy: false });
+  }
+
   async closeCard() {
     const { card, busy } = this.state;
     if (!card || busy) return;
@@ -542,7 +602,7 @@ export class Game {
     this.set({ screen: "gift", card });
     mesh.mode("burst");
     mesh.set("Form", 0);
-    this.paper(card.kind, true, 0.5);
+    this.night();
     this.stage.tween(1, (t) => mesh.set("Form", t));
   }
 
@@ -558,6 +618,7 @@ export class Game {
     store.markOpened(card.id);
     history.replaceState(null, "", "/");
     this.set({ screen: "card" });
+    if (card.kind !== "dark") await this.paper(card.kind, true);
     await this.assemble(card, mesh);
     this.set({ busy: false });
   }

@@ -29,6 +29,9 @@ function backColor(kind: Kind, x: number, y: number, front: string) {
   const edge = Math.min(x, y, WIDE - 1 - x, HIGH - 1 - y);
   if (edge < 3) return channels(front);
   if (edge < 6) return channels(edge === 5 ? "b88356" : "663931");
+  // A ribbon around the wrapping paper.
+  const ribbon = Math.min(Math.abs(x - 37), Math.abs(y - 38));
+  if (ribbon < 5) return channels(ribbon < 4 ? "f5ead6" : "c9ae86");
   return channels((((x + y) % 14) + 14) % 14 < 7 ? TINT[kind].slice(1) : SHADE[kind].slice(1));
 }
 

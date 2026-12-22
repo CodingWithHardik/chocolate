@@ -73,13 +73,14 @@ void main() {
   vec3 face = normalize(normalMatrix * vec3(0.0, 0.0, 1.0));
   float sweep = fract((aCell.x + aCell.y * 0.6) * 0.007 - uTime * 0.16 + face.x * 0.9);
   float glint = step(0.94, sweep);
-  if (uFinish == 1) {
+  bool wrapped = normal.z < -0.5;
+  if (uFinish == 1 && !wrapped) {
     float hue = floor((aCell.x - aCell.y * 0.6) / 5.0) * 0.09 + dot(face.xy, vec2(2.6, 1.9)) + uTime * 0.05;
     vec3 rainbow = 0.5 + 0.5 * cos(6.2832 * (hue + vec3(0.0, 0.33, 0.67)));
     color = mix(color, color * 0.55 + rainbow * 0.6, mix(0.16, 0.85, aGround));
     color += glint * mix(0.12, 0.3, aGround);
   }
-  float gild = uFinish == 2 ? aGround : 0.0;
+  float gild = uFinish == 2 && !wrapped ? aGround : 0.0;
   gild = max(gild, step(length(aCell) / 70.0 + aRandom.w * 0.12, uGild) * step(0.001, uGild));
   float light = dot(color, vec3(0.4, 0.45, 0.15));
   vec3 gold = mix(vec3(0.8, 0.42, 0.06), vec3(1.0, 0.85, 0.42), clamp(light * 1.5 + face.x * 0.4 + (aRandom.y - 0.5) * 0.22, 0.0, 1.0));

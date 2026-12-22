@@ -26,7 +26,7 @@ export function BoxView({ game, login }: { game: Game; login: boolean }) {
         <p>
           {kinds === 9 ? "All nine. You found every one." : `${kinds} of 9 kinds, ${box.cards.length} ${box.cards.length === 1 ? "card" : "cards"}.`}
           <br />
-          {box.sugar >= RUSH ? "Sugar rush! The next hunt starts with a dark one." : `Eat ${RUSH - box.sugar} more for a sugar rush.`}
+          {box.sugar >= RUSH ? "Sugar rush! The next hunt starts with a dark one." : `Eat ${RUSH - box.sugar} more for a sugar rush. Three of the same melt into a better one.`}
         </p>
         <div className="row">
           <Button tint="milk" onClick={() => game.start(false)}>Go hunting</Button>
