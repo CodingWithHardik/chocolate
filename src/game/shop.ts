@@ -174,6 +174,7 @@ function paint() {
 
 export function buildShop() {
   const group = new THREE.Group();
+  const lit: { material: THREE.MeshBasicMaterial; color: THREE.Color }[] = [];
   const picture = new THREE.CanvasTexture(paint());
   picture.magFilter = THREE.NearestFilter;
   picture.minFilter = THREE.LinearFilter;
@@ -192,6 +193,11 @@ export function buildShop() {
     disc.position.y = y;
     return disc;
   };
-  group.add(wall, cap(1.6 - tall / 2, "#573328"), cap(1.6 + tall / 2, "#2e160e"));
-  return group;
+  const parts = [wall, cap(1.6 - tall / 2, "#573328"), cap(1.6 + tall / 2, "#2e160e")];
+  group.add(...parts);
+  for (const { material } of parts) lit.push({ material, color: material.color.clone() });
+  const light = (value: number) => {
+    for (const { material, color } of lit) material.color.copy(color).multiplyScalar(value);
+  };
+  return { group, light };
 }

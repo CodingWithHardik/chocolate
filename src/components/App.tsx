@@ -86,6 +86,8 @@ function Screens({ game, login }: { game: Game; login: boolean }) {
         </div>
       )}
 
+      {state.shout && <h2 className="shout">{state.shout}</h2>}
+
       {(screen === "reveal" || screen === "card") && card && !busy && (
         <div className={`up-close ${card.kind} ${state.gone ? "gone" : ""}`}>
           {state.gone ? (

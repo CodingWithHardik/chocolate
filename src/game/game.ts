@@ -26,12 +26,13 @@ export interface State {
   outside: "no" | "looking" | "yes" | "failed";
   caught: number; // In this hunt.
   photo: string | null;
+  shout: string; // One huge word over everything.
   flavour: Kind; // Of the bar on the front page.
 }
 
 const START: State = {
   screen: "home", ready: false, busy: false, wall: "shut", hint: "", card: null, eating: false,
-  gone: false, camera: false, outside: "no", caught: 0, photo: null, flavour: "milk",
+  gone: false, camera: false, outside: "no", caught: 0, photo: null, flavour: "milk", shout: "",
 };
 
 const REVEAL: Record<Kind, { mode: Mode; seconds: number }> = {
@@ -45,17 +46,21 @@ uniform float uOn, uTime, uPixel;
 uniform vec2 uSize;
 uniform vec3 uTint, uShade;
 uniform float uNight; // 1 = black chocolate behind the paper, 0 = nothing.
+uniform float uLeave; // 1 = runs off at the bottom instead of pouring in from the top.
 float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 void main() {
   vec2 p = floor(gl_FragCoord.xy / uPixel);
-  vec2 middle = floor(uSize / uPixel * 0.5);
-  float order = length((p - middle) / middle) * 0.62 + hash(p) * 0.12;
+  // Pours like melted chocolate: every column of pixels runs at its own speed.
+  float column = floor(p.x / 3.0);
+  float run = hash(vec2(column, 3.0)) * 0.1 + sin(column * 0.41) * 0.05 + sin(column * 0.17 + 2.0) * 0.05 + 0.1;
+  float high = p.y / floor(uSize.y / uPixel);
+  float order = mix(1.0 - high, high, uLeave) * 0.7 + run;
   float stripe = step(0.5, fract((p.x + p.y) / 56.0 - uTime * 0.06));
   vec3 color = mix(uTint, mix(uTint, uShade, 0.4), stripe);
   if (order > uOn * 1.05) {
     if (order > uNight * 1.05) discard;
     color = mix(vec3(0.078, 0.035, 0.024), vec3(0.129, 0.059, 0.043), stripe);
-  } else if (order > uOn * 1.05 - 0.05) color = vec3(0.9);
+  } else if (order > uOn * 1.05 - 0.07) color = order > uOn * 1.05 - 0.05 ? vec3(0.431, 0.22, 0.133) : vec3(0.62, 0.353, 0.235);
   gl_FragColor = vec4(color, 1.0);
 }`;
 
@@ -69,6 +74,11 @@ export class Game {
   private shapes!: Shapes;
   private listeners = new Set<() => void>();
   private shop = buildShop();
+  private giant: Voxels | null = null;
+  private giantKind: Kind = "milk";
+  private giantYaw = 0;
+  private giantUp = 0; // Metres above its place while it falls.
+  private shake = 0;
   private bar: Voxels | null = null; // On the front page.
   private barKind = 0;
   private card: Voxels | null = null; // The one in front of the player.
@@ -86,8 +96,8 @@ export class Game {
   constructor(private canvas: HTMLCanvasElement, private video: HTMLVideoElement) {
     this.stage = new Stage(canvas);
     this.look = new Look(canvas);
-    this.shop.visible = false;
-    this.stage.scene.add(this.shop);
+    this.shop.group.visible = false;
+    this.stage.scene.add(this.shop.group);
     this.backdrop = new THREE.Mesh(
       new THREE.PlaneGeometry(2, 2),
       new THREE.ShaderMaterial({
@@ -96,7 +106,7 @@ export class Game {
         depthTest: false,
         depthWrite: false,
         uniforms: {
-          uOn: { value: 0 }, uNight: { value: 0 }, uTime: { value: 0 }, uPixel: { value: 4 }, uSize: { value: new THREE.Vector2() },
+          uOn: { value: 0 }, uNight: { value: 0 }, uLeave: { value: 0 }, uTime: { value: 0 }, uPixel: { value: 4 }, uSize: { value: new THREE.Vector2() },
           uTint: { value: new THREE.Vector3() }, uShade: { value: new THREE.Vector3() },
         },
       }),
@@ -145,14 +155,20 @@ export class Game {
     if (screen === "hunt" && wall !== "shut") {
       this.look.update(dt);
       this.stage.camera.quaternion.copy(this.look.rotation);
-      this.hunt.update(this.state.busy ? 0 : dt, time);
-      this.hints();
+      if (!this.giant) {
+        this.hunt.update(this.state.busy ? 0 : dt, time);
+        this.hints();
+      }
     }
+    if (this.giant) this.poseGiant(this.giant, time);
+    this.shake *= Math.exp(-4.5 * dt);
+    const jolt = this.shake > 0.01 ? `translate(${(Math.random() - 0.5) * this.shake * 46}px, ${(Math.random() - 0.5) * this.shake * 46}px)` : "";
+    this.canvas.style.transform = jolt;
+    this.video.style.transform = `${jolt} ${this.mirrored ? "scaleX(-1)" : ""}`;
     const uniforms = this.backdrop.material.uniforms;
     uniforms.uTime.value = time;
     uniforms.uSize.value.set(this.canvas.width, this.canvas.height);
     uniforms.uPixel.value = Math.max(3, Math.round(this.canvas.height / 190));
-    this.shop.rotation.y = 0;
     if (this.bar) this.poseBar(this.bar, dt, time);
     if (this.card) this.poseCard(this.card, dt, time);
   }
@@ -221,7 +237,7 @@ export class Game {
       if (near) hint = near <= REACH ? "One is right here. Look around!" : `The nearest one is ${Math.round(near)} m away. Walk!`;
     } else if (outside === "no") {
       const way = this.look.way === "mouse" ? "Move the mouse to the side to look around" : this.look.way === "drag" ? "Drag to look around" : "Turn around. They are in the room";
-      hint = this.state.caught ? "There are more in here" : way;
+      hint = this.state.caught === 1 ? "One more. Then something big is coming" : this.state.caught ? "There are more in here" : way;
     }
     if (hint !== this.state.hint) this.set({ hint });
   }
@@ -250,6 +266,7 @@ export class Game {
     const { screen, eating, busy } = this.state;
     const ray = this.stage.ray(this.pointer);
     if (screen === "home" && this.bar && !busy) this.biteBar(this.bar.hit(ray), true);
+    if (screen === "hunt" && this.giant && !busy) this.biteGiant(ray);
     if (screen === "gift") this.unwrap();
     if ((screen === "reveal" || screen === "card") && this.card && !busy) {
       if (eating) this.biteCard(ray);
@@ -303,7 +320,7 @@ export class Game {
     }
     this.look.restart();
     this.stage.camera.quaternion.identity();
-    this.shop.visible = !this.state.camera;
+    this.shop.group.visible = !this.state.camera;
     this.hunt.show(true);
     sound.rip();
     this.set({ screen: "hunt", wall: "tearing", caught: 0, outside: outside ? "looking" : "no", hint: outside ? "Finding out where you are..." : "" });
@@ -365,8 +382,7 @@ export class Game {
       await this.video.play();
       // A laptop camera looks at the player, so it has to act like a mirror.
       this.mirrored = matchMedia("(pointer: fine)").matches && this.stream.getVideoTracks()[0]?.getSettings().facingMode !== "environment";
-      this.video.style.transform = this.mirrored ? "scaleX(-1)" : "";
-      this.shop.visible = false;
+      this.shop.group.visible = false;
       this.set({ camera: true });
     } catch {
       this.closeCamera(); // Refused or missing: the shop stands in for the room.
@@ -377,7 +393,7 @@ export class Game {
     for (const track of this.stream?.getTracks() ?? []) track.stop();
     this.stream = null;
     this.video.srcObject = null;
-    this.shop.visible = this.state.screen !== "home";
+    this.shop.group.visible = this.state.screen !== "home";
     this.set({ camera: false });
   }
 
@@ -392,9 +408,82 @@ export class Game {
     this.set({ photo: null });
   }
 
+  // ---------- the giant bar ----------
+  private poseGiant(giant: Voxels, time: number) {
+    const { high, wide } = this.stage.size(4);
+    const scale = Math.min((high * 0.66) / 43, (wide * 0.92) / 46);
+    const squash = 1 - this.punch * 0.13;
+    giant.scale.set(scale / squash, scale * squash, scale);
+    giant.position.set(Math.sin(this.giantYaw) * 4, this.giantUp + high * 0.02, -Math.cos(this.giantYaw) * 4);
+    giant.rotation.set(Math.sin(time * 1.7) * 0.05, -this.giantYaw + Math.sin(time * 1.1) * 0.2, Math.sin(time * 1.4) * 0.03, "YXZ");
+    giant.set("Time", time);
+  }
+
+  private light(value: number) {
+    this.shop.light(value);
+    this.video.style.filter = value < 1 ? `brightness(${value})` : "";
+  }
+
+  private async dropGiant() {
+    this.hunt.clear();
+    this.set({ busy: true, hint: "" });
+    await this.stage.wait(0.35);
+    // Quiet and dark first. The bang is only big because of this second.
+    sound.fall(1.25);
+    await this.stage.tween(0.5, (t) => this.light(1 - t * 0.68));
+    this.giantKind = KINDS[Math.floor(Math.random() * KINDS.length)];
+    this.giantYaw = this.look.yaw;
+    this.giantUp = 9;
+    this.eaten.clear();
+    const giant = new Voxels(this.shapes.bars[this.giantKind], "plain");
+    this.stage.scene.add(giant);
+    this.giant = giant;
+    await this.stage.tween(0.75, (t) => {
+      this.giantUp = 9 * (1 - t ** 3);
+      this.shake = Math.max(this.shake, t * 0.12);
+    });
+    if (this.giant !== giant) return;
+    this.light(1);
+    this.shake = 1;
+    this.punch = 1;
+    sound.boom();
+    navigator.vibrate?.([120, 40, 80]);
+    // Splinters where it hit the floor.
+    for (const x of [-19, -9, 8, 18]) giant.bite(x, -20 + Math.random() * 3, 3.4);
+    this.set({ busy: false, shout: "Eat it!", hint: this.look.way === "mouse" ? "Click it to pieces. As fast as you can" : "Tap it to pieces. As fast as you can" });
+    await this.stage.wait(1.1);
+    this.set({ shout: "" });
+  }
+
+  private async biteGiant(ray: THREE.Ray) {
+    const giant = this.giant!;
+    const cells = this.shapes.barCells[this.giantKind];
+    const at = giant.hit(ray);
+    if (!at || !cells.some((cell, i) => !this.eaten.has(i) && Math.hypot(cell.x - at.x, cell.y - at.y) < 5)) return;
+    const gone = this.crumble(giant, cells, at, 7.5);
+    this.shake = Math.max(this.shake, 0.22 + gone * 0.3);
+    if (gone < 0.7) return;
+    this.set({ busy: true, hint: "", shout: "" });
+    sound.boom();
+    this.shake = 1;
+    giant.mode("burst");
+    await this.stage.tween(0.55, (t) => giant.set("Form", 1 - t));
+    this.removeGiant();
+    await this.present(makeCard(this.giantKind, "gold", "the giant one"));
+  }
+
+  private removeGiant() {
+    if (!this.giant) return;
+    this.stage.scene.remove(this.giant);
+    this.giant.material.dispose();
+    this.giant = null;
+    this.light(1);
+  }
+
   // ---------- one card, up close ----------
   private async paper(kind: Kind, on: boolean, seconds = 0.45) {
-    const { uOn, uTint, uShade } = this.backdrop.material.uniforms;
+    const { uOn, uTint, uShade, uLeave } = this.backdrop.material.uniforms;
+    uLeave.value = on ? 0 : 1;
     uTint.value = rgb(TINT[kind]);
     uShade.value = rgb(SHADE[kind]);
     this.backdrop.visible = true;
@@ -405,8 +494,9 @@ export class Game {
 
   // The rare one comes out of the dark. The gold bursts out when it lands.
   private async night() {
-    const { uOn, uNight } = this.backdrop.material.uniforms;
+    const { uOn, uNight, uLeave } = this.backdrop.material.uniforms;
     uOn.value = 0;
+    uLeave.value = 0;
     this.backdrop.visible = true;
     await this.stage.tween(0.45, (t) => (uNight.value = t * t));
   }
@@ -443,6 +533,7 @@ export class Game {
     sound.land();
     navigator.vibrate?.(60);
     this.punch = 1;
+    this.shake = card.kind === "dark" ? 0.6 : 0.3;
     if (card.kind === "dark") {
       await this.paper("dark", true, 0.4);
       sound.chime(2);
@@ -456,15 +547,19 @@ export class Game {
 
   private async reveal(target: Target) {
     const place = this.state.outside === "yes" ? "the open" : this.state.camera ? "this room" : "the shop";
-    const card = makeCard(target.kind, target.finish, place);
-    store.add(card);
     sound.grab();
+    this.shake = 0.35;
     navigator.vibrate?.([20, 40, 60]);
     this.set({ busy: true, hint: "" });
     target.mesh.mode("whirl");
     target.mesh.set("Pull", 0);
     await this.stage.tween(0.34, (t) => target.mesh.set("Form", 1 - t * t));
     this.hunt.drop(target);
+    await this.present(makeCard(target.kind, target.finish, place));
+  }
+
+  private async present(card: Card) {
+    store.add(card);
     this.set({ screen: "reveal", card, gone: false, eating: false, caught: this.state.caught + 1 });
     const mesh = this.hold(card);
     mesh.set("Form", 0);
@@ -483,7 +578,10 @@ export class Game {
     await this.dismiss(card);
     this.hunt.show(true);
     this.set({ screen: "hunt", card: null, busy: false, gone: false, eating: false });
-    if (this.state.outside === "no") this.hunt.refill();
+    if (this.state.outside !== "no") return;
+    if (this.state.caught === 2) this.dropGiant();
+    else if (this.hunt.targets.length) this.hunt.refill();
+    else this.fillRoom();
   }
 
   private async dismiss(card: Card) {
@@ -589,11 +687,12 @@ export class Game {
     this.stopPosition();
     this.stopPosition = () => {};
     this.hunt.clear();
+    this.removeGiant();
     this.hunt.onCatch = (target) => this.reveal(target);
     if (this.stream) this.closeCamera();
-    this.shop.visible = false;
+    this.shop.group.visible = false;
     this.stage.camera.quaternion.identity();
-    this.set({ outside: "no", hint: "" });
+    this.set({ outside: "no", hint: "", shout: "" });
   }
 
   // ---------- gifts ----------

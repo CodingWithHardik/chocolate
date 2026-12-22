@@ -5,7 +5,7 @@ import { FINISHES, type Finish, KINDS, type Kind } from "./cards";
 // A picture made of cubes. The shader moves every cube by itself, so a card can
 // fly together, fall apart, lose its grip or be bitten without any work per frame in JS.
 
-const BITES = 14;
+const BITES = 20;
 
 const vertexShader = /* glsl */ `
 attribute vec2 aCell;

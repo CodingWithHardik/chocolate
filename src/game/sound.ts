@@ -85,6 +85,16 @@ export const sound = {
     tone(110, 38, 0.4, 1.2, "sine");
     noise(420, 0.7, 0.16, 0.9);
   },
+  fall(seconds: number) {
+    tone(1300, 170, seconds, 0.35, "sine");
+    tone(1320, 176, seconds, 0.2, "triangle");
+  },
+  boom() {
+    tone(105, 26, 1.4, 1.5, "sine");
+    tone(60, 30, 0.9, 0.9, "triangle");
+    noise(210, 0.5, 0.9, 1.6, 0, "lowpass");
+    for (let i = 0; i < 12; i++) noise(700 + Math.random() * 2600, 2, 0.05, 0.7 - i * 0.045, 0.05 + i * 0.045 + Math.random() * 0.03);
+  },
   chime(level: number) {
     const notes = [[523, 659, 784], [523, 659, 784, 1047], [392, 523, 659, 784, 1047, 1319]][level];
     notes.forEach((note, i) => {
